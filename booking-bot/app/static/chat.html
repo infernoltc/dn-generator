@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedir cita · {{CLINIC_NAME}}</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1c2333;--muted:#6b7385;--brand:#0f766e;--brand-ink:#fff;--bot:#eef1f6;--line:#e3e7ef}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141c;--card:#171e29;--ink:#e6e9ef;--muted:#9aa3b2;--brand:#2dd4bf;--brand-ink:#04211e;--bot:#212a37;--line:#2a3442}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+.app{width:100%;max-width:560px;display:flex;flex-direction:column;height:100vh;padding:16px}
+header{display:flex;align-items:center;gap:12px;padding:8px 4px 14px}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:700}
+header h1{font-size:16px;margin:0} header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+select{margin-left:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
+#log{flex:1;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 13px;border-radius:14px;line-height:1.4;white-space:pre-wrap;font-size:15px}
+.bot{background:var(--bot);align-self:flex-start;border-bottom-left-radius:4px}
+.me{background:var(--brand);color:var(--brand-ink);align-self:flex-end;border-bottom-right-radius:4px}
+.event{align-self:center;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:20px;padding:4px 10px}
+.typing{color:var(--muted);font-size:13px;align-self:flex-start}
+form{display:flex;gap:8px;margin-top:12px}
+input{flex:1;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
+button{padding:0 18px;border-radius:12px;border:0;background:var(--brand);color:var(--brand-ink);font-weight:600;font-size:15px;cursor:pointer}
+button:disabled{opacity:.5}
+.note{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar">{{BOT_NAME}}</div>
+    <div><h1>{{CLINIC_NAME}}</h1><p>Asistente virtual (IA) · 24/7</p></div>
+    <select id="lang" aria-label="Idioma">
+      <option value="es">Español</option><option value="en">English</option>
+      <option value="ru">Русский</option><option value="de">Deutsch</option>
+    </select>
+  </header>
+  <div id="log" aria-live="polite"></div>
+  <form id="f">
+    <input id="t" autocomplete="off" placeholder="Escriba aquí… p.ej. «Quiero una limpieza»" maxlength="2000">
+    <button id="b">Enviar</button>
+  </form>
+  <p class="note">Está hablando con un asistente de inteligencia artificial. Solo pedimos los datos necesarios para su cita.</p>
+</div>
+<script>
+const log = document.getElementById('log'), f = document.getElementById('f'), t = document.getElementById('t'),
+      b = document.getElementById('b'), lang = document.getElementById('lang');
+// avatar: first letter of bot name
+document.querySelector('.avatar').textContent = document.querySelector('.avatar').textContent.trim().charAt(0);
+function newId(){ return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()); }
+let sid;
+try { sid = sessionStorage.getItem('sid') || newId(); sessionStorage.setItem('sid', sid); } catch(e) { sid = newId(); }
+
+function add(cls, text){ const d = document.createElement('div'); d.className = cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+const EVENTS = {booking_created: b => `✅ Cita ${b.booking.id} · ${b.booking.start.replace('T',' ').slice(0,16)}`,
+                booking_cancelled: b => `❌ Cita ${b.booking.id} anulada`,
+                callback_requested: b => `📞 Recepción le llamará (${b.callback.id})`};
+
+async function send(text){
+  add('msg me', text); t.value = ''; b.disabled = true;
+  const typing = add('typing', '…');
+  try {
+    const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: sid, message: text, language: lang.value})});
+    const data = await r.json();
+    typing.remove();
+    if (!r.ok) { add('msg bot', 'Error: ' + (data.detail || r.status)); return; }
+    add('msg bot', data.reply);
+    (data.events || []).forEach(ev => EVENTS[ev.type] && add('event', EVENTS[ev.type](ev)));
+    if (data.ended) { try { sessionStorage.removeItem('sid'); } catch(e){} sid = newId(); add('event', 'Conversación terminada'); }
+  } catch (e) { typing.remove(); add('msg bot', 'Sin conexión. Inténtelo de nuevo.'); }
+  finally { b.disabled = false; t.focus(); }
+}
+f.addEventListener('submit', e => { e.preventDefault(); const v = t.value.trim(); if (v) send(v); });
+const HELLO = {es:'Hola 👋 Soy el asistente virtual de la clínica. ¿En qué puedo ayudarle?',
+               en:'Hi 👋 I am the clinic\'s virtual assistant. How can I help?',
+               ru:'Здравствуйте 👋 Я виртуальный ассистент клиники. Чем могу помочь?',
+               de:'Hallo 👋 Ich bin die virtuelle Assistentin der Klinik. Wie kann ich helfen?'};
+add('msg bot', HELLO.es);
+lang.addEventListener('change', () => add('msg bot', HELLO[lang.value]));
+t.focus();
+</script>
+</body>
+</html>

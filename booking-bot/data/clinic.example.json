@@ -1,0 +1,79 @@
+{
+  "id": "clinica-demo",
+  "name": "Clínica Dental Sonrisa Mediterránea",
+  "bot_name": "Lucía",
+  "timezone": "Europe/Madrid",
+  "address": "Calle Mayor 12, 03001 Alicante",
+  "phone_human": "+34 965 000 000",
+  "website": "https://example.com",
+  "languages": ["es", "en", "ru", "de"],
+  "slot_step_minutes": 15,
+  "min_notice_minutes": 120,
+  "booking_horizon_days": 30,
+  "hours": {
+    "mon": [["09:30", "14:00"], ["16:30", "20:30"]],
+    "tue": [["09:30", "14:00"], ["16:30", "20:30"]],
+    "wed": [["09:30", "14:00"], ["16:30", "20:30"]],
+    "thu": [["09:30", "14:00"], ["16:30", "20:30"]],
+    "fri": [["09:30", "15:00"]],
+    "sat": [],
+    "sun": []
+  },
+  "closed_dates": ["2026-12-08", "2026-12-25", "2027-01-01", "2027-01-06"],
+  "insurances_accepted": ["Adeslas", "Sanitas", "DKV", "Asisa", "Mapfre"],
+  "services": [
+    {
+      "id": "primera_visita",
+      "name": {"es": "Primera visita / revisión", "en": "First visit / check-up", "ru": "Первичный осмотр", "de": "Erstuntersuchung"},
+      "duration_min": 30,
+      "price": "Gratis",
+      "notes": "Para cualquier tratamiento (caries, dolor no urgente, implantes, ortodoncia...) primero se reserva esta visita. Incluye diagnóstico y presupuesto."
+    },
+    {
+      "id": "limpieza",
+      "name": {"es": "Limpieza dental (higiene)", "en": "Dental cleaning", "ru": "Профессиональная чистка зубов", "de": "Professionelle Zahnreinigung"},
+      "duration_min": 45,
+      "price": "60 €",
+      "notes": "Incluida en algunas pólizas de seguro."
+    },
+    {
+      "id": "urgencia",
+      "name": {"es": "Urgencia dental (dolor, rotura, inflamación)", "en": "Dental emergency", "ru": "Срочный приём (острая боль)", "de": "Zahnärztlicher Notfall"},
+      "duration_min": 30,
+      "price": "50 € (se descuenta del tratamiento)",
+      "notes": "Ofrecer el primer hueco disponible."
+    },
+    {
+      "id": "blanqueamiento_consulta",
+      "name": {"es": "Consulta de blanqueamiento", "en": "Teeth whitening consultation", "ru": "Консультация по отбеливанию", "de": "Bleaching-Beratung"},
+      "duration_min": 30,
+      "price": "Gratis",
+      "notes": ""
+    },
+    {
+      "id": "ortodoncia_consulta",
+      "name": {"es": "Consulta de ortodoncia / Invisalign", "en": "Orthodontics / Invisalign consultation", "ru": "Консультация ортодонта / элайнеры", "de": "Kieferorthopädische Beratung"},
+      "duration_min": 30,
+      "price": "Gratis",
+      "notes": ""
+    },
+    {
+      "id": "implantes_consulta",
+      "name": {"es": "Consulta de implantes", "en": "Dental implants consultation", "ru": "Консультация по имплантам", "de": "Implantat-Beratung"},
+      "duration_min": 30,
+      "price": "Gratis (incluye radiografía panorámica)",
+      "notes": ""
+    }
+  ],
+  "staff": [
+    {"id": "dra_garcia", "name": "Dra. Marta García", "role": "Odontóloga general", "services": ["primera_visita", "urgencia", "blanqueamiento_consulta", "implantes_consulta"], "languages": ["es", "en"]},
+    {"id": "dr_lopez", "name": "Dr. Javier López", "role": "Ortodoncista", "services": ["primera_visita", "ortodoncia_consulta", "urgencia"], "languages": ["es"]},
+    {"id": "higienista_ana", "name": "Ana Martín", "role": "Higienista", "services": ["limpieza"], "languages": ["es", "en", "ru"]}
+  ],
+  "faq": [
+    "Formas de pago: efectivo, tarjeta, Bizum. Financiación hasta 24 meses sin intereses en tratamientos de más de 600 €.",
+    "Aparcamiento público a 100 metros (Parking Plaza Mayor).",
+    "Para niños: se atienden a partir de 4 años en primera visita.",
+    "Si el paciente llega más de 15 minutos tarde, puede que haya que cambiar la cita."
+  ]
+}

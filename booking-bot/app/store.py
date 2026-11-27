@@ -1,0 +1,342 @@
+"""Расписание клиники: поиск свободных окон, записи, отмены, заявки на перезвон.
+
+Сейчас данные лежат в SQLite. Для реальной клиники этот класс заменяется
+адаптером к её программе (Gesden, Clinic Cloud, Google Calendar...): агенту
+нужны только методы find_free_slots / create_booking / find_bookings /
+cancel_booking / create_callback.
+"""
+from __future__ import annotations
+
+import secrets
+import sqlite3
+import threading
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+
+UTC = timezone.utc
+from pathlib import Path
+
+from .config import BASE_DIR, WEEKDAYS, Clinic
+
+
+class BookingError(Exception):
+    """Ошибка, которую можно показать модели (и через неё пациенту)."""
+
+
+@dataclass
+class Slot:
+    start: datetime
+    end: datetime
+    staff_id: str
+    staff_name: str
+
+    def as_dict(self) -> dict:
+        return {
+            "start": self.start.isoformat(timespec="minutes"),
+            "end": self.end.isoformat(timespec="minutes"),
+            "weekday": WEEKDAYS[self.start.weekday()],
+            "staff_id": self.staff_id,
+            "staff_name": self.staff_name,
+        }
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS bookings (
+    id TEXT PRIMARY KEY,
+    clinic_id TEXT NOT NULL,
+    service_id TEXT NOT NULL,
+    staff_id TEXT NOT NULL,
+    start TEXT NOT NULL,
+    end TEXT NOT NULL,
+    patient_name TEXT NOT NULL,
+    patient_phone TEXT NOT NULL,
+    insurance TEXT,
+    language TEXT,
+    channel TEXT,
+    notes TEXT,
+    status TEXT NOT NULL DEFAULT 'confirmed',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_bookings_staff ON bookings(staff_id, start);
+CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings(patient_phone);
+CREATE TABLE IF NOT EXISTS callbacks (
+    id TEXT PRIMARY KEY,
+    clinic_id TEXT NOT NULL,
+    patient_name TEXT,
+    patient_phone TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    urgent INTEGER NOT NULL DEFAULT 0,
+    language TEXT,
+    channel TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at TEXT NOT NULL
+);
+"""
+
+
+def normalize_phone(phone: str) -> str:
+    """'+34 600 11 22 33' / '600112233' / 'whatsapp:+34600...' -> '+34600112233'."""
+    phone = phone.replace("whatsapp:", "")
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if phone.strip().startswith("+"):
+        return "+" + digits
+    if digits.startswith("00"):
+        return "+" + digits[2:]
+    if len(digits) == 9 and digits[0] in "6789":  # испанский номер без кода страны
+        return "+34" + digits
+    return "+" + digits if digits else ""
+
+
+class Store:
+    def __init__(self, clinic: Clinic, db_path: str | Path = ":memory:"):
+        self.clinic = clinic
+        if db_path != ":memory:":
+            db_path = Path(db_path)
+            if not db_path.is_absolute():
+                db_path = BASE_DIR / db_path
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._db = sqlite3.connect(str(db_path), check_same_thread=False)
+        self._db.row_factory = sqlite3.Row
+        self._lock = threading.Lock()
+        with self._lock:
+            self._db.executescript(SCHEMA)
+
+    # ------------------------------------------------------------------ time
+    def now(self) -> datetime:
+        return datetime.now(self.clinic.tz)
+
+    def _parse_dt(self, value: str) -> datetime:
+        try:
+            dt = datetime.fromisoformat(value)
+        except ValueError as e:
+            raise BookingError(f"Fecha/hora no válida: {value!r}. Usa formato ISO, p.ej. 2026-12-03T10:30") from e
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=self.clinic.tz)
+        return dt.astimezone(self.clinic.tz)
+
+    # --------------------------------------------------------------- slots
+    def _busy(self, staff_id: str, day: date) -> list[tuple[datetime, datetime]]:
+        day_start = datetime.combine(day, datetime.min.time(), self.clinic.tz)
+        day_end = day_start + timedelta(days=1)
+        rows = self._db.execute(
+            "SELECT start, end FROM bookings WHERE staff_id=? AND status='confirmed' AND start < ? AND end > ?",
+            (staff_id, _utc(day_end), _utc(day_start)),
+        ).fetchall()
+        return [(datetime.fromisoformat(r["start"]), datetime.fromisoformat(r["end"])) for r in rows]
+
+    def _is_open_day(self, day: date) -> bool:
+        return day.isoformat() not in self.clinic.closed_dates and bool(self.clinic.hours[WEEKDAYS[day.weekday()]])
+
+    def find_free_slots(
+        self,
+        service_id: str,
+        date_from: str | None = None,
+        date_to: str | None = None,
+        part_of_day: str = "any",
+        staff_id: str | None = None,
+        limit: int = 8,
+    ) -> list[Slot]:
+        service = self.clinic.services.get(service_id)
+        if not service:
+            raise BookingError(f"Servicio desconocido: {service_id}. Servicios: {', '.join(self.clinic.services)}")
+        staff = self.clinic.staff_for(service_id)
+        if staff_id:
+            staff = [s for s in staff if s.id == staff_id]
+            if not staff:
+                raise BookingError(f"{staff_id} no realiza el servicio {service_id}")
+
+        now = self.now()
+        earliest = now + timedelta(minutes=self.clinic.min_notice_minutes)
+        horizon = (now + timedelta(days=self.clinic.booking_horizon_days)).date()
+        d_from = date.fromisoformat(date_from) if date_from else now.date()
+        d_to = date.fromisoformat(date_to) if date_to else min(d_from + timedelta(days=14), horizon)
+        d_from = max(d_from, now.date())
+        d_to = min(d_to, horizon)
+
+        step = timedelta(minutes=self.clinic.slot_step_minutes)
+        duration = timedelta(minutes=service.duration_min)
+        result: list[Slot] = []
+        with self._lock:
+            day = d_from
+            while day <= d_to and len(result) < limit:
+                if self._is_open_day(day):
+                    day_slots: list[Slot] = []
+                    for member in staff:
+                        busy = self._busy(member.id, day)
+                        for open_t, close_t in self.clinic.hours[WEEKDAYS[day.weekday()]]:
+                            t = datetime.combine(day, open_t, self.clinic.tz)
+                            close = datetime.combine(day, close_t, self.clinic.tz)
+                            while t + duration <= close:
+                                end = t + duration
+                                if t >= earliest and _matches_part(t, part_of_day) and not any(
+                                    t < b_end and end > b_start for b_start, b_end in busy
+                                ):
+                                    day_slots.append(Slot(t, end, member.id, member.name))
+                                t += step
+                    # не больше 3 вариантов в день, чтобы предложить разные дни
+                    day_slots.sort(key=lambda s: s.start)
+                    seen: set[datetime] = set()
+                    picked = 0
+                    for s in day_slots:
+                        if s.start in seen:
+                            continue
+                        seen.add(s.start)
+                        result.append(s)
+                        picked += 1
+                        if picked >= 3 or len(result) >= limit:
+                            break
+                day += timedelta(days=1)
+        return result
+
+    # ------------------------------------------------------------ bookings
+    def create_booking(
+        self,
+        service_id: str,
+        start: str,
+        staff_id: str,
+        patient_name: str,
+        patient_phone: str,
+        insurance: str | None = None,
+        language: str | None = None,
+        channel: str | None = None,
+        notes: str | None = None,
+    ) -> dict:
+        service = self.clinic.services.get(service_id)
+        if not service:
+            raise BookingError(f"Servicio desconocido: {service_id}")
+        member = self.clinic.staff.get(staff_id)
+        if not member or service_id not in member.services:
+            raise BookingError(f"{staff_id} no realiza el servicio {service_id}")
+        phone = normalize_phone(patient_phone)
+        if len(phone) < 8:
+            raise BookingError("Teléfono no válido; pide el número completo al paciente.")
+        if not patient_name.strip():
+            raise BookingError("Falta el nombre del paciente.")
+        start_dt = self._parse_dt(start)
+        end_dt = start_dt + timedelta(minutes=service.duration_min)
+        if start_dt < self.now() + timedelta(minutes=self.clinic.min_notice_minutes):
+            raise BookingError("Ese horario ya no está disponible (demasiado pronto). Busca otro hueco.")
+        if not self._within_hours(start_dt, end_dt):
+            raise BookingError("Ese horario está fuera del horario de la clínica. Busca huecos con find_free_slots.")
+
+        with self._lock:
+            for b_start, b_end in self._busy(staff_id, start_dt.date()):
+                if start_dt < b_end and end_dt > b_start:
+                    raise BookingError("Ese hueco acaba de ocuparse. Ofrece otros horarios con find_free_slots.")
+            booking_id = "C-" + secrets.token_hex(3).upper()
+            self._db.execute(
+                "INSERT INTO bookings (id, clinic_id, service_id, staff_id, start, end, patient_name, patient_phone,"
+                " insurance, language, channel, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    booking_id, self.clinic.id, service_id, staff_id, _utc(start_dt), _utc(end_dt),
+                    patient_name.strip(), phone, insurance, language, channel, notes, self.now().isoformat(),
+                ),
+            )
+            self._db.commit()
+        return self.get_booking(booking_id)
+
+    def _within_hours(self, start: datetime, end: datetime) -> bool:
+        if not self._is_open_day(start.date()):
+            return False
+        for open_t, close_t in self.clinic.hours[WEEKDAYS[start.weekday()]]:
+            if datetime.combine(start.date(), open_t, self.clinic.tz) <= start and end <= datetime.combine(
+                start.date(), close_t, self.clinic.tz
+            ):
+                return True
+        return False
+
+    def _row_to_dict(self, r: sqlite3.Row) -> dict:
+        d = dict(r)
+        tz = self.clinic.tz
+        d["start"] = datetime.fromisoformat(d["start"]).astimezone(tz).isoformat(timespec="minutes")
+        d["end"] = datetime.fromisoformat(d["end"]).astimezone(tz).isoformat(timespec="minutes")
+        service = self.clinic.services.get(d["service_id"])
+        member = self.clinic.staff.get(d["staff_id"])
+        d["service_name"] = service.title("es") if service else d["service_id"]
+        d["staff_name"] = member.name if member else d["staff_id"]
+        return d
+
+    def get_booking(self, booking_id: str) -> dict:
+        r = self._db.execute("SELECT * FROM bookings WHERE id=?", (booking_id.strip().upper(),)).fetchone()
+        if not r:
+            raise BookingError(f"No existe la cita {booking_id}")
+        return self._row_to_dict(r)
+
+    def find_bookings(self, patient_phone: str, include_past: bool = False) -> list[dict]:
+        phone = normalize_phone(patient_phone)
+        q = "SELECT * FROM bookings WHERE patient_phone=? AND status='confirmed'"
+        args: list = [phone]
+        if not include_past:
+            q += " AND start >= ?"
+            args.append(_utc(self.now()))
+        rows = self._db.execute(q + " ORDER BY start", args).fetchall()
+        return [self._row_to_dict(r) for r in rows]
+
+    def cancel_booking(self, booking_id: str, patient_phone: str) -> dict:
+        booking = self.get_booking(booking_id)
+        if booking["patient_phone"] != normalize_phone(patient_phone):
+            raise BookingError("El teléfono no coincide con el de la cita. No se puede cancelar.")
+        if booking["status"] != "confirmed":
+            raise BookingError("La cita ya estaba cancelada.")
+        with self._lock:
+            self._db.execute("UPDATE bookings SET status='cancelled' WHERE id=?", (booking["id"],))
+            self._db.commit()
+        booking["status"] = "cancelled"
+        return booking
+
+    def list_bookings(self, date_from: str | None = None, limit: int = 200) -> list[dict]:
+        day = date.fromisoformat(date_from) if date_from else self.now().date()
+        since = _utc(datetime.combine(day, datetime.min.time(), self.clinic.tz))
+        rows = self._db.execute(
+            "SELECT * FROM bookings WHERE start >= ? ORDER BY start LIMIT ?", (since, limit)
+        ).fetchall()
+        return [self._row_to_dict(r) for r in rows]
+
+    # ----------------------------------------------------------- callbacks
+    def create_callback(
+        self,
+        patient_phone: str,
+        reason: str,
+        patient_name: str | None = None,
+        urgent: bool = False,
+        language: str | None = None,
+        channel: str | None = None,
+    ) -> dict:
+        phone = normalize_phone(patient_phone)
+        if len(phone) < 8:
+            raise BookingError("Teléfono no válido para devolver la llamada.")
+        cb_id = "R-" + secrets.token_hex(3).upper()
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO callbacks (id, clinic_id, patient_name, patient_phone, reason, urgent, language, channel,"
+                " created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                (cb_id, self.clinic.id, patient_name, phone, reason, int(urgent), language, channel, self.now().isoformat()),
+            )
+            self._db.commit()
+        return {"id": cb_id, "patient_phone": phone, "urgent": urgent, "status": "open"}
+
+    def list_callbacks(self, status: str = "open") -> list[dict]:
+        rows = self._db.execute(
+            "SELECT * FROM callbacks WHERE status=? ORDER BY urgent DESC, created_at", (status,)
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def close_callback(self, cb_id: str) -> None:
+        with self._lock:
+            self._db.execute("UPDATE callbacks SET status='done' WHERE id=?", (cb_id,))
+            self._db.commit()
+
+
+def _utc(dt: datetime) -> str:
+    """В базе время хранится в UTC: строки сравниваются корректно и при смене летнего/зимнего времени."""
+    return dt.astimezone(UTC).isoformat()
+
+
+def _matches_part(t: datetime, part: str) -> bool:
+    if part in (None, "", "any"):
+        return True
+    if part == "morning":
+        return t.hour < 14
+    if part == "afternoon":
+        return t.hour >= 14
+    return True
