@@ -5,16 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CitaBot · Recepcionista IA para clínicas</title>
 <meta name="description" content="Asistente con inteligencia artificial que atiende el teléfono y WhatsApp de su clínica 24/7 y da citas directamente en su agenda.">
+<link rel="alternate" hreflang="es" href="?lang=es"><link rel="alternate" hreflang="ca" href="?lang=ca">
+<link rel="alternate" hreflang="en" href="?lang=en"><link rel="alternate" hreflang="ru" href="?lang=ru">
 <style>
-:root{--bg:#fbfaf7;--ink:#14213d;--muted:#5c6577;--brand:#0f766e;--brand-soft:#e3f4f1;--card:#fff;--line:#e8e6df}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1420;--ink:#eef1f6;--muted:#a3abba;--brand:#2dd4bf;--brand-soft:#123331;--card:#161e2c;--line:#263043}}
+:root{--bg:#fbfaf7;--ink:#14213d;--muted:#5c6577;--brand:#0f766e;--on-brand:#fff;--brand-soft:#e3f4f1;--card:#fff;--line:#e8e6df}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1420;--ink:#eef1f6;--muted:#a3abba;--brand:#2dd4bf;--on-brand:#04211e;--brand-soft:#123331;--card:#161e2c;--line:#263043}}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
 .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;flex-wrap:wrap}
 .logo{font-weight:800;font-size:20px}.logo span{color:var(--brand)}
-.btn{display:inline-block;background:var(--brand);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none}
-@media (prefers-color-scheme:dark){.btn{color:#04211e}}
+.nav-right{display:flex;align-items:center;gap:10px}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.langs button{border:0;background:transparent;color:var(--muted);font:600 13px system-ui,sans-serif;padding:8px 10px;cursor:pointer;min-width:40px}
+.langs button[aria-pressed="true"]{background:var(--brand);color:var(--on-brand)}
+.langs button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.btn{display:inline-block;background:var(--brand);color:var(--on-brand);padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 56px}
 h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
@@ -22,102 +28,294 @@ h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:0 0 16px;letter-spacing
 .cta{display:flex;gap:12px;flex-wrap:wrap}
 .phone{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 10px 30px #0000000f}
 .bubble{padding:10px 13px;border-radius:14px;margin:8px 0;max-width:88%;font-size:14px}
-.b{background:var(--brand-soft)}.u{background:var(--brand);color:#fff;margin-left:auto}
-@media (prefers-color-scheme:dark){.u{color:#04211e}}
+.b{background:var(--brand-soft)}.u{background:var(--brand);color:var(--on-brand);margin-left:auto}
 .tag{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
 section{padding:48px 0;border-top:1px solid var(--line)}
 h2{font-size:28px;margin:0 0 24px;letter-spacing:-.01em}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
 .card h3{margin:0 0 8px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
-.num{font-size:34px;font-weight:800;color:var(--brand)}
+.num{font-size:30px;font-weight:800;color:var(--brand);overflow-wrap:anywhere}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .steps .card::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:800;margin-bottom:10px}
 .price{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .price .card.hl{border:2px solid var(--brand)}
-.amount{font-size:30px;font-weight:800;margin:6px 0}
+.amount{font-size:30px;font-weight:800;margin:6px 0}.amount small{font-size:15px;font-weight:600;color:var(--muted)}
 ul{padding-left:18px;margin:10px 0 0;color:var(--muted)}
+.small{color:var(--muted);font-size:13px;margin-top:12px}
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+details p{margin:10px 0 0;color:var(--muted)}
 summary{font-weight:700;cursor:pointer}
 footer{padding:32px 0;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
 @media (max-width:800px){.hero,.grid,.steps,.price{grid-template-columns:1fr}.hero{padding-top:16px}}
+@media (max-width:420px){.nav-right .btn{display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<nav><div class="logo">Cita<span>Bot</span></div><a class="btn ghost" href="#contacto">Solicitar demo</a></nav>
+<nav>
+  <div class="logo">Cita<span>Bot</span></div>
+  <div class="nav-right">
+    <div class="langs" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="es" lang="es" title="Español">ES</button>
+      <button type="button" data-lang="ca" lang="ca" title="Català">CA</button>
+      <button type="button" data-lang="en" lang="en" title="English">EN</button>
+      <button type="button" data-lang="ru" lang="ru" title="Русский">RU</button>
+    </div>
+    <a class="btn ghost" href="#contacto" data-i18n="nav_demo">Solicitar demo</a>
+  </div>
+</nav>
 
 <div class="hero">
   <div>
-    <h1>Su clínica atiende todas las llamadas. También a las 22:00 y durante la siesta.</h1>
-    <p class="lead">Una recepcionista con inteligencia artificial que contesta el teléfono y WhatsApp 24/7, en español, inglés, alemán y ruso, y da citas directamente en su agenda.</p>
-    <div class="cta"><a class="btn" href="#contacto">Probar gratis 30 días</a><a class="btn ghost" href="tel:+34000000000">📞 Llame a la demo</a></div>
+    <h1 data-i18n="h1">Su clínica atiende todas las llamadas. También a las 22:00 y durante la pausa de mediodía.</h1>
+    <p class="lead" data-i18n="lead">Una recepcionista con inteligencia artificial que contesta el teléfono y WhatsApp 24/7, en español, catalán, inglés, alemán y ruso, y da citas directamente en su agenda.</p>
+    <div class="cta"><a class="btn" href="#contacto" data-i18n="cta_try">Probar gratis 30 días</a><a class="btn ghost" href="tel:+34000000000" data-i18n="cta_call">📞 Llame a la demo</a></div>
   </div>
-  <div class="phone" aria-label="Ejemplo de conversación por WhatsApp">
-    <div class="bubble u">Hola, ¿tenéis hueco para una limpieza el martes por la tarde?</div>
-    <div class="bubble b">¡Hola! Soy Lucía, la asistente virtual de la clínica. El martes 1 tengo a las 17:00 o a las 18:15 con Ana. ¿Cuál prefiere?</div>
-    <div class="bubble u">18:15, porfa</div>
-    <div class="bubble b">✅ Cita confirmada: limpieza, martes 1 a las 18:15. Le esperamos en Calle Mayor 12.</div>
-    <div class="tag">Domingo, 23:41 · la clínica estaba cerrada</div>
+  <div class="phone" data-i18n-attr="aria-label:chat_label" aria-label="Ejemplo de conversación por WhatsApp">
+    <div class="bubble u" data-i18n="c1">Hola, ¿tenéis hueco para una limpieza el martes por la tarde?</div>
+    <div class="bubble b" data-i18n="c2">¡Hola! Soy Lucía, la asistente virtual de la clínica. El martes 1 tengo a las 17:00 o a las 18:15 con Ana. ¿Cuál prefiere?</div>
+    <div class="bubble u" data-i18n="c3">18:15, porfa</div>
+    <div class="bubble b" data-i18n="c4">✅ Cita confirmada: limpieza, martes 1 a las 18:15. Le esperamos en Calle Mayor 12.</div>
+    <div class="tag" data-i18n="c_tag">Domingo, 23:41 · la clínica estaba cerrada</div>
   </div>
 </div>
 
 <section>
-  <h2>El problema: cada llamada perdida es un paciente para otra clínica</h2>
+  <h2 data-i18n="p_title">El problema: cada llamada perdida es un paciente para otra clínica</h2>
   <div class="grid">
-    <div class="card"><div class="num">14–16:30</div><h3>Mediodía y cierre</h3><p>Fuera de horario y en la pausa de mediodía nadie coge el teléfono, y el paciente llama a la siguiente clínica de Google.</p></div>
-    <div class="card"><div class="num">1</div><h3>Recepcionista ocupada</h3><p>Está atendiendo a un paciente en el mostrador mientras el teléfono suena.</p></div>
-    <div class="card"><div class="num">EN · DE · RU</div><h3>Pacientes extranjeros</h3><p>Llaman, no se entienden y no vuelven. CitaBot les atiende en su idioma.</p></div>
+    <div class="card"><div class="num">14:00–16:30</div><h3 data-i18n="p1_t">Mediodía y cierre</h3><p data-i18n="p1_d">Fuera de horario y en la pausa de mediodía nadie coge el teléfono, y el paciente llama a la siguiente clínica de Google.</p></div>
+    <div class="card"><div class="num">1</div><h3 data-i18n="p2_t">Recepcionista ocupada</h3><p data-i18n="p2_d">Está atendiendo a un paciente en el mostrador mientras el teléfono suena.</p></div>
+    <div class="card"><div class="num">EN · DE · RU</div><h3 data-i18n="p3_t">Pacientes extranjeros</h3><p data-i18n="p3_d">Llaman, no se entienden y no vuelven. CitaBot les atiende en su idioma.</p></div>
   </div>
 </section>
 
 <section>
-  <h2>Qué hace CitaBot</h2>
+  <h2 data-i18n="f_title">Qué hace CitaBot</h2>
   <div class="grid">
-    <div class="card"><h3>Da, cambia y anula citas</h3><p>Consulta los huecos reales de su agenda y reserva sin solapamientos. Siempre confirma los datos con el paciente.</p></div>
-    <div class="card"><h3>Teléfono y WhatsApp</h3><p>Mantiene su número: solo desvía las llamadas que recepción no puede atender.</p></div>
-    <div class="card"><h3>Conoce su clínica</h3><p>Tratamientos, precios, mutuas, horarios, aparcamiento, formas de pago… responde lo que usted le indique.</p></div>
-    <div class="card"><h3>Sabe cuándo pasar el testigo</h3><p>Quejas, dudas clínicas o peticiones de hablar con una persona: deja aviso a recepción. Ante síntomas graves, indica el 112.</p></div>
-    <div class="card"><h3>Panel para la clínica</h3><p>Ve todas las citas creadas y las llamadas pendientes de devolver.</p></div>
-    <div class="card"><h3>RGPD y transparencia</h3><p>Servidores en la UE, contrato de encargado del tratamiento y aviso de IA al paciente. Solo pide los datos necesarios.</p></div>
+    <div class="card"><h3 data-i18n="f1_t">Da, cambia y anula citas</h3><p data-i18n="f1_d">Consulta los huecos reales de su agenda y reserva sin solapamientos. Siempre confirma los datos con el paciente.</p></div>
+    <div class="card"><h3 data-i18n="f2_t">Teléfono y WhatsApp</h3><p data-i18n="f2_d">Mantiene su número: solo desvía las llamadas que recepción no puede atender.</p></div>
+    <div class="card"><h3 data-i18n="f3_t">Conoce su clínica</h3><p data-i18n="f3_d">Tratamientos, precios, mutuas, horarios, aparcamiento, formas de pago… responde lo que usted le indique.</p></div>
+    <div class="card"><h3 data-i18n="f4_t">Sabe cuándo pasar el testigo</h3><p data-i18n="f4_d">Quejas, dudas clínicas o peticiones de hablar con una persona: deja aviso a recepción. Ante síntomas graves, indica el 112.</p></div>
+    <div class="card"><h3 data-i18n="f5_t">Panel para la clínica</h3><p data-i18n="f5_d">Ve todas las citas creadas y las llamadas pendientes de devolver.</p></div>
+    <div class="card"><h3 data-i18n="f6_t">RGPD y transparencia</h3><p data-i18n="f6_d">Servidores en la UE, contrato de encargado del tratamiento y aviso de IA al paciente. Solo pide los datos necesarios.</p></div>
   </div>
 </section>
 
 <section>
-  <h2>Cómo empezamos</h2>
+  <h2 data-i18n="s_title">Cómo empezamos</h2>
   <div class="steps">
-    <div class="card"><h3>Reunión de 30 minutos</h3><p>Nos cuenta sus tratamientos, horarios, profesionales y mutuas.</p></div>
-    <div class="card"><h3>Configuración en 48 h</h3><p>Conectamos su agenda y su WhatsApp, y configuramos el desvío de llamadas.</p></div>
-    <div class="card"><h3>30 días gratis</h3><p>Cada semana le enviamos un informe: citas creadas, fuera de horario, idiomas.</p></div>
+    <div class="card"><h3 data-i18n="s1_t">Reunión de 30 minutos</h3><p data-i18n="s1_d">Nos cuenta sus tratamientos, horarios, profesionales y mutuas.</p></div>
+    <div class="card"><h3 data-i18n="s2_t">Configuración en 48 h</h3><p data-i18n="s2_d">Conectamos su agenda y su WhatsApp, y configuramos el desvío de llamadas.</p></div>
+    <div class="card"><h3 data-i18n="s3_t">30 días gratis</h3><p data-i18n="s3_d">Cada semana le enviamos un informe: citas creadas, fuera de horario, idiomas.</p></div>
   </div>
 </section>
 
 <section>
-  <h2>Precios</h2>
+  <h2 data-i18n="pr_title">Precios</h2>
   <div class="price">
-    <div class="card"><h3>WhatsApp + Web</h3><div class="amount">99 €<small>/mes</small></div><ul><li>WhatsApp y chat en su web</li><li>Citas en su agenda</li><li>4 idiomas</li></ul></div>
-    <div class="card hl"><h3>Completo</h3><div class="amount">249 €<small>/mes</small></div><ul><li>Todo lo anterior</li><li>Teléfono 24/7 (300 min incluidos)</li><li>Recordatorios de cita (próximamente)</li></ul></div>
-    <div class="card"><h3>Pro</h3><div class="amount">a medida</div><ul><li>Varias sedes o profesionales</li><li>Integraciones avanzadas</li><li>Soporte prioritario</li></ul></div>
+    <div class="card"><h3 data-i18n="pr1_t">WhatsApp + Web</h3><div class="amount">99 €<small data-i18n="per_month">/mes</small></div>
+      <ul><li data-i18n="pr1_a">WhatsApp y chat en su web</li><li data-i18n="pr1_b">Citas en su agenda</li><li data-i18n="pr1_c">5 idiomas</li></ul></div>
+    <div class="card hl"><h3 data-i18n="pr2_t">Completo</h3><div class="amount">249 €<small data-i18n="per_month">/mes</small></div>
+      <ul><li data-i18n="pr2_a">Todo lo anterior</li><li data-i18n="pr2_b">Teléfono 24/7 (300 min incluidos)</li><li data-i18n="pr2_c">Recordatorios de cita (próximamente)</li></ul></div>
+    <div class="card"><h3 data-i18n="pr3_t">Pro</h3><div class="amount" data-i18n="pr3_price">a medida</div>
+      <ul><li data-i18n="pr3_a">Varias sedes o profesionales</li><li data-i18n="pr3_b">Integraciones avanzadas</li><li data-i18n="pr3_c">Soporte prioritario</li></ul></div>
   </div>
-  <p style="color:var(--muted);font-size:13px;margin-top:12px">IVA no incluido. Sin permanencia.</p>
+  <p class="small" data-i18n="pr_note">IVA no incluido. Sin permanencia.</p>
 </section>
 
 <section>
-  <h2>Preguntas frecuentes</h2>
-  <details><summary>¿Los pacientes saben que hablan con una IA?</summary><p>Sí. CitaBot se presenta como asistente virtual con inteligencia artificial, como exige la normativa europea.</p></details>
-  <details><summary>¿Tengo que cambiar de número de teléfono?</summary><p>No. Se configura un desvío desde su número cuando nadie contesta o fuera de horario.</p></details>
-  <details><summary>¿Funciona con mi programa de gestión?</summary><p>Trabajamos con Google Calendar y estamos integrando los programas de gestión más usados en clínicas. Cuéntenos cuál usa y lo vemos juntos.</p></details>
-  <details><summary>¿Y si el paciente tiene una urgencia?</summary><p>Ofrece el primer hueco de urgencias y deja aviso urgente a recepción. Si describe síntomas graves, le indica llamar al 112.</p></details>
-  <details><summary>¿Qué pasa con los datos de mis pacientes?</summary><p>Se tratan en servidores de la UE, bajo contrato de encargado del tratamiento (art. 28 RGPD). Las conversaciones no se guardan más tiempo del necesario.</p></details>
+  <h2 data-i18n="q_title">Preguntas frecuentes</h2>
+  <details><summary data-i18n="q1">¿Los pacientes saben que hablan con una IA?</summary><p data-i18n="a1">Sí. CitaBot se presenta como asistente virtual con inteligencia artificial, como exige la normativa europea.</p></details>
+  <details><summary data-i18n="q2">¿Tengo que cambiar de número de teléfono?</summary><p data-i18n="a2">No. Se configura un desvío desde su número cuando nadie contesta o fuera de horario.</p></details>
+  <details><summary data-i18n="q3">¿Funciona con mi programa de gestión?</summary><p data-i18n="a3">Trabajamos con Google Calendar y estamos integrando los programas de gestión más usados en clínicas. Cuéntenos cuál usa y lo vemos juntos.</p></details>
+  <details><summary data-i18n="q4">¿Y si el paciente tiene una urgencia?</summary><p data-i18n="a4">Ofrece el primer hueco de urgencias y deja aviso urgente a recepción. Si describe síntomas graves, le indica llamar al 112.</p></details>
+  <details><summary data-i18n="q5">¿Qué pasa con los datos de mis pacientes?</summary><p data-i18n="a5">Se tratan en servidores de la UE, bajo contrato de encargado del tratamiento (art. 28 RGPD). Las conversaciones no se guardan más tiempo del necesario.</p></details>
 </section>
 
 <section id="contacto">
-  <h2>Pruébelo en su clínica</h2>
-  <p class="lead">30 días gratis, sin compromiso. Le llamamos y lo configuramos con usted.</p>
-  <div class="cta"><a class="btn" href="mailto:hola@example.com?subject=Demo%20CitaBot">Escríbanos</a><a class="btn ghost" href="https://wa.me/34000000000">WhatsApp</a></div>
+  <h2 data-i18n="ct_title">Pruébelo en su clínica</h2>
+  <p class="lead" data-i18n="ct_lead">30 días gratis, sin compromiso. Le llamamos y lo configuramos con usted.</p>
+  <div class="cta"><a class="btn" id="mail" href="mailto:hola@example.com?subject=Demo%20CitaBot" data-i18n="ct_mail">Escríbanos</a><a class="btn ghost" href="https://wa.me/34000000000">WhatsApp</a></div>
 </section>
 
-<footer>© 2026 CitaBot · Aviso legal · Política de privacidad · Cookies</footer>
+<footer data-i18n="footer">© 2026 CitaBot · Aviso legal · Política de privacidad · Cookies</footer>
 </div>
+
+<script>
+const I18N = {
+  es: null, // испанский текст уже в HTML; он же запасной вариант
+  ca: {
+    _title: "CitaBot · Recepcionista IA per a clíniques",
+    _desc: "Assistent amb intel·ligència artificial que atén el telèfon i el WhatsApp de la vostra clínica 24/7 i dona cites directament a la vostra agenda.",
+    nav_demo: "Demaneu una demo",
+    h1: "La vostra clínica atén totes les trucades. També a les 22:00 i a l'hora de dinar.",
+    lead: "Una recepcionista amb intel·ligència artificial que respon el telèfon i el WhatsApp 24/7, en català, castellà, anglès, alemany i rus, i dona cites directament a la vostra agenda.",
+    cta_try: "Proveu-ho gratis 30 dies", cta_call: "📞 Truqueu a la demo",
+    chat_label: "Exemple de conversa per WhatsApp",
+    c1: "Hola, teniu hora per a una neteja dimarts a la tarda?",
+    c2: "Hola! Soc la Lucía, l'assistent virtual de la clínica. Dimarts 1 tinc a les 17:00 o a les 18:15 amb l'Ana. Quina hora preferiu?",
+    c3: "18:15, si us plau",
+    c4: "✅ Cita confirmada: neteja, dimarts 1 a les 18:15. Us esperem al carrer Major, 12.",
+    c_tag: "Diumenge, 23:41 · la clínica era tancada",
+    p_title: "El problema: cada trucada perduda és un pacient per a una altra clínica",
+    p1_t: "Migdia i tancament", p1_d: "Fora d'horari i a l'hora de dinar ningú no agafa el telèfon, i el pacient truca a la clínica següent de Google.",
+    p2_t: "Recepcionista ocupada", p2_d: "Està atenent un pacient al taulell mentre el telèfon sona.",
+    p3_t: "Pacients estrangers", p3_d: "Truquen, no s'entenen i no tornen. CitaBot els atén en el seu idioma.",
+    f_title: "Què fa CitaBot",
+    f1_t: "Dona, canvia i anul·la cites", f1_d: "Consulta les hores reals lliures de la vostra agenda i reserva sense solapaments. Sempre confirma les dades amb el pacient.",
+    f2_t: "Telèfon i WhatsApp", f2_d: "Manteniu el vostre número: només es desvien les trucades que recepció no pot atendre.",
+    f3_t: "Coneix la vostra clínica", f3_d: "Tractaments, preus, mútues, horaris, aparcament, formes de pagament… respon el que vosaltres li indiqueu.",
+    f4_t: "Sap quan cal passar la trucada", f4_d: "Queixes, dubtes clínics o peticions de parlar amb una persona: deixa avís a recepció. Davant de símptomes greus, indica el 112.",
+    f5_t: "Tauler per a la clínica", f5_d: "Hi veieu totes les cites creades i les trucades pendents de tornar.",
+    f6_t: "RGPD i transparència", f6_d: "Servidors a la UE, contracte d'encarregat del tractament i avís d'IA al pacient. Només demana les dades necessàries.",
+    s_title: "Com comencem",
+    s1_t: "Reunió de 30 minuts", s1_d: "Ens expliqueu els vostres tractaments, horaris, professionals i mútues.",
+    s2_t: "Configuració en 48 h", s2_d: "Connectem la vostra agenda i el WhatsApp, i configurem el desviament de trucades.",
+    s3_t: "30 dies gratis", s3_d: "Cada setmana us enviem un informe: cites creades, fora d'horari, idiomes.",
+    pr_title: "Preus", per_month: "/mes",
+    pr1_t: "WhatsApp + Web", pr1_a: "WhatsApp i xat al vostre web", pr1_b: "Cites a la vostra agenda", pr1_c: "5 idiomes",
+    pr2_t: "Complet", pr2_a: "Tot l'anterior", pr2_b: "Telèfon 24/7 (300 min inclosos)", pr2_c: "Recordatoris de cita (properament)",
+    pr3_t: "Pro", pr3_price: "a mida", pr3_a: "Diverses seus o professionals", pr3_b: "Integracions avançades", pr3_c: "Suport prioritari",
+    pr_note: "IVA no inclòs. Sense permanència.",
+    q_title: "Preguntes freqüents",
+    q1: "Els pacients saben que parlen amb una IA?", a1: "Sí. CitaBot es presenta com a assistent virtual amb intel·ligència artificial, tal com exigeix la normativa europea.",
+    q2: "He de canviar de número de telèfon?", a2: "No. Es configura un desviament des del vostre número quan ningú no respon o fora d'horari.",
+    q3: "Funciona amb el meu programa de gestió?", a3: "Treballem amb Google Calendar i estem integrant els programes de gestió més utilitzats a les clíniques. Expliqueu-nos quin feu servir i ho mirem junts.",
+    q4: "I si el pacient té una urgència?", a4: "Ofereix la primera hora d'urgències i deixa un avís urgent a recepció. Si descriu símptomes greus, li indica que truqui al 112.",
+    q5: "Què passa amb les dades dels meus pacients?", a5: "Es tracten en servidors de la UE, sota contracte d'encarregat del tractament (art. 28 RGPD). Les converses no es guarden més temps del necessari.",
+    ct_title: "Proveu-ho a la vostra clínica", ct_lead: "30 dies gratis, sense compromís. Us truquem i ho configurem amb vosaltres.",
+    ct_mail: "Escriviu-nos",
+    footer: "© 2026 CitaBot · Avís legal · Política de privadesa · Galetes"
+  },
+  en: {
+    _title: "CitaBot · AI receptionist for clinics",
+    _desc: "An AI assistant that answers your clinic's phone and WhatsApp 24/7 and books appointments straight into your calendar.",
+    nav_demo: "Request a demo",
+    h1: "Your clinic answers every call. Even at 10 pm and during the lunch break.",
+    lead: "An AI receptionist that answers the phone and WhatsApp 24/7, in Spanish, Catalan, English, German and Russian, and books appointments straight into your calendar.",
+    cta_try: "Try it free for 30 days", cta_call: "📞 Call the demo",
+    chat_label: "Example WhatsApp conversation",
+    c1: "Hi, do you have a slot for a cleaning on Tuesday afternoon?",
+    c2: "Hi! I'm Lucía, the clinic's virtual assistant. On Tuesday the 1st I have 5:00 pm or 6:15 pm with Ana. Which do you prefer?",
+    c3: "6:15 please",
+    c4: "✅ Appointment confirmed: cleaning, Tuesday the 1st at 6:15 pm. See you at Calle Mayor 12.",
+    c_tag: "Sunday, 11:41 pm · the clinic was closed",
+    p_title: "The problem: every missed call is a patient for another clinic",
+    p1_t: "Lunch break and closing time", p1_d: "After hours and during the lunch break nobody picks up, so the patient calls the next clinic on Google.",
+    p2_t: "Busy receptionist", p2_d: "She is helping a patient at the desk while the phone keeps ringing.",
+    p3_t: "International patients", p3_d: "They call, can't make themselves understood and never call back. CitaBot speaks their language.",
+    f_title: "What CitaBot does",
+    f1_t: "Books, changes and cancels", f1_d: "Checks the real free slots in your calendar and books without overlaps. Always confirms the details with the patient.",
+    f2_t: "Phone and WhatsApp", f2_d: "Keep your number: only the calls reception can't take are forwarded.",
+    f3_t: "Knows your clinic", f3_d: "Treatments, prices, insurers, opening hours, parking, payment methods… it answers what you tell it to.",
+    f4_t: "Knows when to hand over", f4_d: "Complaints, clinical questions or requests to speak to a person: it leaves a callback for reception. For serious symptoms, it tells the patient to call 112.",
+    f5_t: "Clinic dashboard", f5_d: "See every appointment created and every call waiting to be returned.",
+    f6_t: "GDPR and transparency", f6_d: "EU servers, a data processing agreement and an AI notice to the patient. It only asks for the data it needs.",
+    s_title: "How we start",
+    s1_t: "30-minute meeting", s1_d: "You tell us about your treatments, hours, staff and insurers.",
+    s2_t: "Set up in 48 h", s2_d: "We connect your calendar and WhatsApp and set up call forwarding.",
+    s3_t: "30 days free", s3_d: "Every week you get a report: appointments booked, after-hours bookings, languages.",
+    pr_title: "Pricing", per_month: "/month",
+    pr1_t: "WhatsApp + Web", pr1_a: "WhatsApp and chat on your website", pr1_b: "Bookings in your calendar", pr1_c: "5 languages",
+    pr2_t: "Complete", pr2_a: "Everything above", pr2_b: "24/7 phone (300 min included)", pr2_c: "Appointment reminders (coming soon)",
+    pr3_t: "Pro", pr3_price: "custom", pr3_a: "Multiple locations or practitioners", pr3_b: "Advanced integrations", pr3_c: "Priority support",
+    pr_note: "VAT not included. No lock-in.",
+    q_title: "FAQ",
+    q1: "Do patients know they are talking to an AI?", a1: "Yes. CitaBot introduces itself as an AI virtual assistant, as required by EU rules.",
+    q2: "Do I need to change my phone number?", a2: "No. Calls are forwarded from your number when nobody answers or outside opening hours.",
+    q3: "Does it work with my practice management software?", a3: "We work with Google Calendar and are integrating the practice management systems most used by clinics. Tell us which one you use and we'll look at it together.",
+    q4: "What if the patient has an emergency?", a4: "It offers the first emergency slot and leaves an urgent callback for reception. If the patient describes serious symptoms, it tells them to call 112.",
+    q5: "What happens to my patients' data?", a5: "It is processed on EU servers under a data processing agreement (Art. 28 GDPR). Conversations are not kept longer than necessary.",
+    ct_title: "Try it in your clinic", ct_lead: "30 days free, no commitment. We'll call you and set it up with you.",
+    ct_mail: "Write to us",
+    footer: "© 2026 CitaBot · Legal notice · Privacy policy · Cookies"
+  },
+  ru: {
+    _title: "CitaBot · ИИ-администратор для клиник",
+    _desc: "Ассистент с искусственным интеллектом отвечает на звонки и WhatsApp вашей клиники 24/7 и записывает пациентов прямо в расписание.",
+    nav_demo: "Запросить демо",
+    h1: "Ваша клиника отвечает на каждый звонок. Даже в 22:00 и в обеденный перерыв.",
+    lead: "Администратор с искусственным интеллектом отвечает на звонки и сообщения в WhatsApp 24/7 на испанском, каталанском, английском, немецком и русском и записывает пациентов прямо в ваше расписание.",
+    cta_try: "30 дней бесплатно", cta_call: "📞 Позвонить в демо",
+    chat_label: "Пример переписки в WhatsApp",
+    c1: "Здравствуйте, есть время на чистку во вторник после обеда?",
+    c2: "Здравствуйте! Я Лусия, виртуальный ассистент клиники. Во вторник, 1-го, есть 17:00 или 18:15 у гигиениста Аны. Что вам удобнее?",
+    c3: "18:15, пожалуйста",
+    c4: "✅ Запись подтверждена: чистка, вторник, 1-е, 18:15. Ждём вас по адресу Calle Mayor, 12.",
+    c_tag: "Воскресенье, 23:41 · клиника была закрыта",
+    p_title: "Проблема: каждый пропущенный звонок — пациент для другой клиники",
+    p1_t: "Перерыв и нерабочее время", p1_d: "В нерабочее время и в обеденный перерыв трубку никто не берёт, и пациент звонит в следующую клинику из Google.",
+    p2_t: "Администратор занят", p2_d: "Встречает пациента у стойки, а телефон звонит.",
+    p3_t: "Пациенты-иностранцы", p3_d: "Звонят, не могут объясниться и больше не перезванивают. CitaBot говорит на их языке.",
+    f_title: "Что делает CitaBot",
+    f1_t: "Записывает, переносит и отменяет", f1_d: "Видит реальные свободные окна в расписании и записывает без накладок. Всегда подтверждает детали с пациентом.",
+    f2_t: "Телефон и WhatsApp", f2_d: "Номер остаётся прежним: на бота переадресуются только звонки, на которые администратор не может ответить.",
+    f3_t: "Знает вашу клинику", f3_d: "Услуги, цены, страховки, часы работы, парковка, способы оплаты… отвечает так, как вы его настроите.",
+    f4_t: "Знает, когда позвать человека", f4_d: "Жалобы, медицинские вопросы или просьба поговорить с человеком — оставляет заявку администратору. При серьёзных симптомах советует звонить 112.",
+    f5_t: "Панель для клиники", f5_d: "Все созданные записи и список пациентов, которым нужно перезвонить.",
+    f6_t: "GDPR и прозрачность", f6_d: "Серверы в ЕС, договор об обработке данных и предупреждение пациента, что с ним говорит ИИ. Запрашивает только необходимые данные.",
+    s_title: "Как начинаем",
+    s1_t: "Встреча на 30 минут", s1_d: "Вы рассказываете об услугах, графике, врачах и страховках.",
+    s2_t: "Настройка за 48 часов", s2_d: "Подключаем расписание и WhatsApp, настраиваем переадресацию звонков.",
+    s3_t: "30 дней бесплатно", s3_d: "Каждую неделю присылаем отчёт: сколько записей, сколько в нерабочее время, на каких языках.",
+    pr_title: "Цены", per_month: "/мес",
+    pr1_t: "WhatsApp + сайт", pr1_a: "WhatsApp и чат на вашем сайте", pr1_b: "Запись в ваше расписание", pr1_c: "5 языков",
+    pr2_t: "Полный", pr2_a: "Всё из предыдущего тарифа", pr2_b: "Телефон 24/7 (300 минут включено)", pr2_c: "Напоминания о визите (скоро)",
+    pr3_t: "Pro", pr3_price: "по запросу", pr3_a: "Несколько филиалов или врачей", pr3_b: "Расширенные интеграции", pr3_c: "Приоритетная поддержка",
+    pr_note: "Цены без IVA. Без минимального срока.",
+    q_title: "Частые вопросы",
+    q1: "Пациенты знают, что говорят с ИИ?", a1: "Да. CitaBot представляется виртуальным ассистентом с искусственным интеллектом, как требуют правила ЕС.",
+    q2: "Нужно менять номер телефона?", a2: "Нет. С вашего номера настраивается переадресация, когда никто не отвечает или клиника закрыта.",
+    q3: "Работает ли с моей программой для клиники?", a3: "Мы работаем с Google Calendar и подключаем самые распространённые программы для клиник. Расскажите, какой пользуетесь вы, и посмотрим вместе.",
+    q4: "А если у пациента острая боль?", a4: "Бот предлагает ближайшее время для срочного приёма и оставляет срочную заявку администратору. При серьёзных симптомах советует звонить 112.",
+    q5: "Что с данными моих пациентов?", a5: "Они обрабатываются на серверах в ЕС по договору об обработке данных (ст. 28 GDPR). Переписка не хранится дольше необходимого.",
+    ct_title: "Попробуйте в своей клинике", ct_lead: "30 дней бесплатно, без обязательств. Мы позвоним и всё настроим вместе с вами.",
+    ct_mail: "Написать нам",
+    footer: "© 2026 CitaBot · Правовая информация · Политика конфиденциальности · Cookies"
+  }
+};
+const LANGS = ["es", "ca", "en", "ru"];
+const original = {};
+document.querySelectorAll("[data-i18n]").forEach(el => original[el.dataset.i18n] = el.textContent);
+const origTitle = document.title, metaDesc = document.querySelector('meta[name="description"]'), origDesc = metaDesc.content;
+const origChatLabel = document.querySelector("[data-i18n-attr]").getAttribute("aria-label");
+
+function setLang(lang, remember) {
+  if (!LANGS.includes(lang)) lang = "es";
+  const dict = I18N[lang] || {};
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.dataset.i18n;
+    el.textContent = dict[key] ?? original[key];
+  });
+  document.querySelectorAll("[data-i18n-attr]").forEach(el => {
+    const [attr, key] = el.dataset.i18nAttr.split(":");
+    el.setAttribute(attr, dict[key] ?? origChatLabel);
+  });
+  document.title = dict._title || origTitle;
+  metaDesc.content = dict._desc || origDesc;
+  document.querySelectorAll(".langs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  if (remember) {
+    try { localStorage.setItem("lang", lang); } catch (e) {}
+    const url = new URL(location.href); url.searchParams.set("lang", lang);
+    try { history.replaceState(null, "", url); } catch (e) {}
+  }
+}
+
+function initialLang() {
+  const fromUrl = new URLSearchParams(location.search).get("lang");
+  if (LANGS.includes(fromUrl)) return fromUrl;
+  try { const saved = localStorage.getItem("lang"); if (LANGS.includes(saved)) return saved; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language || "es"])) {
+    const code = String(l).slice(0, 2).toLowerCase();
+    if (LANGS.includes(code)) return code;
+  }
+  return "es";
+}
+
+document.querySelectorAll(".langs button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang, true)));
+setLang(initialLang(), false);
+</script>
 </body>
 </html>

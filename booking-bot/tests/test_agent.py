@@ -167,3 +167,11 @@ def test_whatsapp_webhook(clinic, store, monkeypatch):
         "messages": [{"from": "34600112233", "id": "wamid.1", "type": "text", "text": {"body": "Hola"}}]}}]}]}
     assert http.post("/webhooks/whatsapp", json=payload).status_code == 200
     assert sent == [("34600112233", "¡Hola! ¿Qué necesita?")]
+
+
+def test_voice_catalan_menu(clinic, store):
+    app = create_app(settings=Settings(), clinic=clinic, store=store, client=FakeClient([]))
+    http = TestClient(app)
+    assert "Per a català, premeu 5." in http.post("/voice/incoming", data={"CallSid": "CA9"}).text
+    r = http.post("/voice/lang", data={"CallSid": "CA9", "From": "+34600112233", "Digits": "5"})
+    assert 'language="ca-ES"' in r.text and "intel·ligència artificial" in r.text

@@ -34,7 +34,7 @@ button:disabled{opacity:.5}
     <div><h1>{{CLINIC_NAME}}</h1><p>Asistente virtual (IA) · 24/7</p></div>
     <select id="lang" aria-label="Idioma">
       <option value="es">Español</option><option value="en">English</option>
-      <option value="ru">Русский</option><option value="de">Deutsch</option>
+      <option value="ca">Català</option><option value="ru">Русский</option><option value="de">Deutsch</option>
     </select>
   </header>
   <div id="log" aria-live="polite"></div>
@@ -77,7 +77,8 @@ f.addEventListener('submit', e => { e.preventDefault(); const v = t.value.trim()
 const HELLO = {es:'Hola 👋 Soy el asistente virtual de la clínica. ¿En qué puedo ayudarle?',
                en:'Hi 👋 I am the clinic\'s virtual assistant. How can I help?',
                ru:'Здравствуйте 👋 Я виртуальный ассистент клиники. Чем могу помочь?',
-               de:'Hallo 👋 Ich bin die virtuelle Assistentin der Klinik. Wie kann ich helfen?'};
+               de:'Hallo 👋 Ich bin die virtuelle Assistentin der Klinik. Wie kann ich helfen?',
+               ca:'Hola 👋 Soc l\'assistent virtual de la clínica. En què us puc ajudar?'};
 add('msg bot', HELLO.es);
 lang.addEventListener('change', () => add('msg bot', HELLO[lang.value]));
 t.focus();

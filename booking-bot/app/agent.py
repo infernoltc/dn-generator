@@ -23,6 +23,7 @@ FALLBACK_TEXT = {
     "en": "Sorry, I can't complete this right now. Our reception team will call you back as soon as possible.",
     "ru": "Извините, сейчас я не могу это оформить. Администратор клиники перезвонит вам как можно скорее.",
     "de": "Entschuldigung, das kann ich gerade nicht erledigen. Unsere Rezeption ruft Sie so bald wie möglich zurück.",
+    "ca": "Disculpeu, ara mateix no ho puc gestionar. La recepció us trucarà tan aviat com sigui possible.",
 }
 
 

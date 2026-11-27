@@ -1,7 +1,7 @@
 """Телефонный канал через Twilio Programmable Voice (распознавание и синтез речи — на стороне Twilio).
 
 Схема звонка:
-  /voice/incoming  → приветствие + выбор языка (1 español, 2 English, 3 русский, 4 Deutsch)
+  /voice/incoming  → приветствие + выбор языка (1 español, 2 English, 3 русский, 4 Deutsch, 5 català)
   /voice/lang      → приветствие на выбранном языке с раскрытием ИИ, слушаем пациента
   /voice/turn      → получили фразу, запускаем бота в фоне, говорим "un momento"
   /voice/poll      → ждём ответ бота (без риска упереться в 15-секундный таймаут Twilio)
@@ -24,14 +24,16 @@ VOICES = {
     "en": ("en-GB", "Polly.Amy-Neural"),
     "ru": ("ru-RU", "Polly.Tatyana"),
     "de": ("de-DE", "Polly.Vicki-Neural"),
+    "ca": ("ca-ES", "Google.ca-ES-Standard-A"),  # у Amazon Polly нет каталанского, берём голос Google
 }
-MENU_ORDER = ["es", "en", "ru", "de"]
+MENU_ORDER = ["es", "en", "ru", "de", "ca"]
 
 MENU_TEXT = {
     "es": "Para español, pulse 1.",
     "en": "For English, press 2.",
     "ru": "Для русского языка нажмите 3.",
     "de": "Für Deutsch drücken Sie 4.",
+    "ca": "Per a català, premeu 5.",
 }
 
 GREETING = {
@@ -43,14 +45,19 @@ GREETING = {
           "Я могу записать вас на приём, перенести или отменить запись. Чем могу помочь?",
     "de": "Hallo, hier ist {bot}, die KI-Assistentin von {clinic}. "
           "Ich kann Termine vereinbaren, verschieben oder absagen. Wie kann ich Ihnen helfen?",
+    "ca": "Hola, us atén {bot}, l'assistent virtual amb intel·ligència artificial de {clinic}. "
+          "Puc donar-vos cita, canviar-la o anul·lar-la. En què us puc ajudar?",
 }
 
 WAIT_TEXT = {"es": "Un momento, por favor.", "en": "One moment, please.",
-             "ru": "Одну секунду.", "de": "Einen Moment, bitte."}
+             "ru": "Одну секунду.", "de": "Einen Moment, bitte.",
+             "ca": "Un moment, si us plau."}
 NO_INPUT_TEXT = {"es": "¿Sigue ahí? No le he oído.", "en": "Are you still there? I didn't hear you.",
-                 "ru": "Вы меня слышите? Я ничего не расслышала.", "de": "Sind Sie noch da? Ich habe Sie nicht gehört."}
+                 "ru": "Вы меня слышите? Я ничего не расслышала.", "de": "Sind Sie noch da? Ich habe Sie nicht gehört.",
+                 "ca": "Encara hi sou? No us he sentit."}
 BYE_TEXT = {"es": "Gracias por llamar. Hasta pronto.", "en": "Thank you for calling. Goodbye.",
-            "ru": "Спасибо за звонок. До свидания.", "de": "Danke für Ihren Anruf. Auf Wiederhören."}
+            "ru": "Спасибо за звонок. До свидания.", "de": "Danke für Ihren Anruf. Auf Wiederhören.",
+            "ca": "Gràcies per trucar. Fins aviat."}
 
 
 def available_languages(clinic: Clinic) -> list[str]:
