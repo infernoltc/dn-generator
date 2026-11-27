@@ -9,7 +9,7 @@ import logging
 import secrets
 import time
 from collections import defaultdict, deque
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, urlparse
 
@@ -26,9 +26,10 @@ from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
 from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
 from .landing_texts import LANDING
+from .mailer import Mailer, render_email
 from .niches import COUNTRIES, NICHES
 from .store import Store, normalize_phone
-from .tenants import Signer, SignupError, Tenant, TenantRepo, load_demo_config
+from .tenants import Signer, SignupError, Tenant, TenantRepo, load_demo_config, now_utc
 
 log = logging.getLogger("booking-bot")
 APP_DIR = Path(__file__).parent
@@ -80,8 +81,11 @@ class Runtime:
         return business, store, agent
 
 
-def create_app(settings: Settings | None = None, db: Database | None = None, client=None) -> FastAPI:
+def create_app(settings: Settings | None = None, db: Database | None = None, client=None,
+               mailer: Mailer | None = None) -> FastAPI:
     settings = settings or load_settings()
+    mailer = mailer or Mailer()
+    operators = {e.strip().lower() for e in settings.operator_emails.split(",") if e.strip()}
     db = db or Database(settings.db_path)
     repo = TenantRepo(db, trial_days=int(settings.trial_days))
     signer = Signer.from_settings(settings.secret_key)
@@ -94,6 +98,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
     chat_limiter = RateLimiter(30, 300)
     auth_limiter = RateLimiter(10, 600)
+    mail_limiter = RateLimiter(5, 3600)
     max_per_session = int(settings.max_messages_per_session)
     trial_daily_cap = int(settings.max_messages_per_day_trial)
     secure_cookies = not settings.insecure_cookies
@@ -109,6 +114,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     app = FastAPI(title="CitaBot", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
     app.state.repo, app.state.db, app.state.sessions, app.state.runtime = repo, db, sessions, runtime
+    app.state.mailer = mailer
 
     def base_url(request: Request) -> str:
         return settings.public_base_url.rstrip("/") or str(request.base_url).rstrip("/")
@@ -120,11 +126,13 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                          allowed, default="en")
 
     def current(request: Request) -> tuple[dict, Tenant] | None:
-        uid = signer.unsign(request.cookies.get(COOKIE))
-        if not uid:
+        value = signer.unsign(request.cookies.get(COOKIE))
+        if not value or ":" not in value:
             return None
+        uid, version = value.rsplit(":", 1)
         user = repo.user(uid)
-        if not user:
+        # после смены пароля версия растёт — старые cookie на всех устройствах перестают работать
+        if not user or str(user["session_version"]) != version:
             return None
         tenant = repo.get(user["tenant_id"])
         return (user, tenant) if tenant else None
@@ -154,12 +162,32 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
             resp.set_cookie("lang", request.query_params["lang"], max_age=365 * 24 * 3600, samesite="lax")
         return resp
 
+    def is_operator(user: dict | None) -> bool:
+        return bool(user and user["email"] in operators and user["email_verified_at"])
+
     def app_ctx(request: Request, user: dict, tenant: Tenant) -> dict:
         return {"user": user, "tenant": tenant, "csrf": csrf_token(user["id"]), "base": base_url(request),
-                "chat_url": f"{base_url(request)}/b/{tenant.slug}", "path": request.url.path}
+                "chat_url": f"{base_url(request)}/b/{tenant.slug}", "path": request.url.path,
+                "is_operator": is_operator(user), "flash": request.query_params.get("flash")}
+
+    async def send_verify_email(request: Request, user: dict, tenant: Tenant) -> None:
+        token = repo.create_token(user["id"], "verify", timedelta(days=3))
+        subject, text, html = render_email("verify", tenant.ui_lang, f"{base_url(request)}/verify?token={token}",
+                                           tenant.config.get("name", ""))
+        await mailer.send(user["email"], subject, text, html)
+
+    async def send_reset_email(request: Request, user: dict, lang: str) -> None:
+        token = repo.create_token(user["id"], "reset", timedelta(hours=1))
+        subject, text, html = render_email("reset", lang, f"{base_url(request)}/reset?token={token}")
+        await mailer.send(user["email"], subject, text, html)
+
+    def require_verified(user: dict, back: str) -> None:
+        if not user["email_verified_at"]:
+            raise HTTPException(303, headers={"Location": f"{back}?error=verify"})
 
     def set_login(resp: Response, user_id: str) -> Response:
-        resp.set_cookie(COOKIE, signer.sign(user_id, SESSION_TTL), max_age=SESSION_TTL, httponly=True,
+        user = repo.user(user_id)
+        resp.set_cookie(COOKIE, signer.sign(f"{user_id}:{user['session_version']}", SESSION_TTL), max_age=SESSION_TTL, httponly=True,
                         samesite="lax", secure=secure_cookies)
         return resp
 
@@ -247,20 +275,24 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         except SignupError as e:
             return render(request, "signup.html", {**ctx, "error": t(f"err_{e}", lang)}, lang, 400)
         log.info("signup tenant=%s niche=%s country=%s", tenant.id, niche, country)
+        await send_verify_email(request, repo.user(user_id), tenant)
         return set_login(RedirectResponse("/app/settings?welcome=1", status_code=303), user_id)
 
     @app.get("/login", response_class=HTMLResponse)
     def login_page(request: Request):
-        return render(request, "login.html", {"error": None, "email": ""}, ui_lang(request))
+        lang = ui_lang(request)
+        q = request.query_params
+        notice = t("reset_done", lang) if q.get("reset") == "1" else (t("verify_ok", lang) if q.get("verified") == "1" else None)
+        return render(request, "login.html", {"error": None, "email": "", "notice": notice}, lang)
 
     @app.post("/login", response_class=HTMLResponse)
     async def login(request: Request, email: str = Form(""), password: str = Form("")):
         lang = ui_lang(request)
         if not auth_limiter.allow("login:" + client_ip(request)):
-            return render(request, "login.html", {"error": t("err_rate", lang), "email": email}, lang, 429)
+            return render(request, "login.html", {"error": t("err_rate", lang), "email": email, "notice": None}, lang, 429)
         user_id = await asyncio.to_thread(repo.login, email, password)
         if not user_id:
-            return render(request, "login.html", {"error": t("err_login", lang), "email": email}, lang, 400)
+            return render(request, "login.html", {"error": t("err_login", lang), "email": email, "notice": None}, lang, 400)
         return set_login(RedirectResponse("/app", status_code=303), user_id)
 
     @app.post("/logout")
@@ -269,6 +301,66 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         if cur:
             await check_csrf(request, cur[0])
         resp = RedirectResponse("/", status_code=303)
+        resp.delete_cookie(COOKIE)
+        return resp
+
+    # ------------------------------------------------ email verification
+    @app.get("/verify")
+    def verify_email(request: Request, token: str = ""):
+        user_id = repo.consume_token(token, "verify")
+        if not user_id:
+            lang = ui_lang(request)
+            return render(request, "message.html", {"title": t("forgot_title", lang), "text": t("link_invalid", lang),
+                                                     "kind": "err"}, lang, 400)
+        repo.mark_verified(user_id)
+        cur = current(request)
+        return RedirectResponse("/app?flash=verified" if cur else "/login?verified=1", status_code=303)
+
+    @app.post("/app/verify/resend")
+    async def resend_verify(request: Request):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        if not user["email_verified_at"] and mail_limiter.allow("verify:" + user["id"]):
+            await send_verify_email(request, user, tenant)
+        return RedirectResponse("/app?flash=resent", status_code=303)
+
+    # ---------------------------------------------------- password reset
+    @app.get("/forgot", response_class=HTMLResponse)
+    def forgot_page(request: Request):
+        return render(request, "forgot.html", {"sent": False, "error": None}, ui_lang(request))
+
+    @app.post("/forgot", response_class=HTMLResponse)
+    async def forgot(request: Request, email: str = Form("")):
+        lang = ui_lang(request)
+        if not auth_limiter.allow("forgot:" + client_ip(request)):
+            return render(request, "forgot.html", {"sent": False, "error": t("err_rate", lang)}, lang, 429)
+        user = repo.user_by_email(email)
+        if user and mail_limiter.allow("reset:" + user["id"]):
+            tenant = repo.get(user["tenant_id"])
+            await send_reset_email(request, user, tenant.ui_lang if tenant else lang)
+        # одинаковый ответ, есть такой email или нет — чтобы нельзя было перебирать адреса
+        return render(request, "forgot.html", {"sent": True, "error": None}, lang)
+
+    @app.get("/reset", response_class=HTMLResponse)
+    def reset_page(request: Request, token: str = ""):
+        lang = ui_lang(request)
+        if not repo.peek_token(token, "reset"):
+            return render(request, "message.html", {"title": t("forgot_title", lang), "text": t("link_invalid", lang),
+                                                     "kind": "err", "link": "/forgot"}, lang, 400)
+        return render(request, "reset.html", {"token": token, "error": None}, lang)
+
+    @app.post("/reset", response_class=HTMLResponse)
+    async def reset(request: Request, token: str = Form(""), password: str = Form("")):
+        lang = ui_lang(request)
+        if len(password) < 8:
+            return render(request, "reset.html", {"token": token, "error": t("err_password", lang)}, lang, 400)
+        user_id = repo.consume_token(token, "reset")
+        if not user_id:
+            return render(request, "message.html", {"title": t("forgot_title", lang), "text": t("link_invalid", lang),
+                                                     "kind": "err", "link": "/forgot"}, lang, 400)
+        repo.set_password(user_id, password)
+        repo.mark_verified(user_id)  # ссылка пришла на почту — значит, адрес настоящий
+        resp = RedirectResponse("/login?reset=1", status_code=303)
         resp.delete_cookie(COOKIE)
         return resp
 
@@ -354,6 +446,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     async def connect_telegram(request: Request, token: str = Form("")):
         user, tenant = require(request)
         await check_csrf(request, user)
+        require_verified(user, "/app/channels")
         if not settings.public_base_url:
             return RedirectResponse("/app/channels?error=base", status_code=303)
         secret = secrets.token_urlsafe(24)
@@ -389,12 +482,14 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         lang = ui_lang(request, tenant)
         return render(request, "billing.html", {**app_ctx(request, user, tenant), "plans": billing.PLANS,
                                                  "stripe_ready": bool(settings.stripe_secret_key),
-                                                 "paid": request.query_params.get("paid") == "1"}, lang)
+                                                 "paid": request.query_params.get("paid") == "1",
+                                                 "error": request.query_params.get("error")}, lang)
 
     @app.post("/app/billing/checkout")
     async def checkout(request: Request, plan: str = Form("")):
         user, tenant = require(request)
         await check_csrf(request, user)
+        require_verified(user, "/app/billing")
         price = price_for(plan)
         if not settings.stripe_secret_key or not price:
             return RedirectResponse("/app/billing", status_code=303)
@@ -442,6 +537,97 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                     if plan in billing.PLANS:
                         repo.set(tenant.id, plan=plan)
         return {"ok": True}
+
+    # ---------------------------------------------------------- operator
+    def require_operator(request: Request) -> tuple[dict, Tenant]:
+        user, tenant = require(request)
+        if not is_operator(user):
+            raise HTTPException(404, "not found")  # не выдаём, что панель существует
+        return user, tenant
+
+    @app.get("/ops", response_class=HTMLResponse)
+    def ops_home(request: Request, q: str = "", plan: str = ""):
+        user, tenant = require_operator(request)
+        lang = ui_lang(request, tenant)
+        return render(request, "ops.html", {**app_ctx(request, user, tenant), "stats": repo.platform_stats(),
+                                             "rows": repo.list_for_ops(q, plan), "q": q, "plan_filter": plan,
+                                             "plans": ["trial", "basic", "pro", "voice", "expired", "demo"],
+                                             "log": repo.ops_log(limit=20)}, lang)
+
+    @app.get("/ops/t/{tenant_id}", response_class=HTMLResponse)
+    def ops_tenant(tenant_id: str, request: Request):
+        user, own = require_operator(request)
+        target = repo.get(tenant_id)
+        if not target:
+            raise HTTPException(404, "not found")
+        lang = ui_lang(request, own)
+        _, store, _ = runtime.get(target)
+        return render(request, "ops_tenant.html", {**app_ctx(request, user, own), "target": target,
+                                                    "owner": repo.owner_of(target.id), "stats": store.stats(),
+                                                    "messages_30": repo.usage_last_days(target.id),
+                                                    "plans": ["trial", "basic", "pro", "voice", "expired", "demo"],
+                                                    "log": repo.ops_log(target.id),
+                                                    "error": request.query_params.get("error")}, lang)
+
+    @app.post("/ops/t/{tenant_id}/plan")
+    async def ops_set_plan(tenant_id: str, request: Request, plan: str = Form(""), extend_days: str = Form("")):
+        user, _ = require_operator(request)
+        await check_csrf(request, user)
+        target = repo.get(tenant_id)
+        if not target:
+            raise HTTPException(404, "not found")
+        fields: dict = {}
+        if plan in ("trial", "basic", "pro", "voice", "expired", "demo") and plan != target.plan:
+            fields["plan"] = plan
+        try:
+            days = max(0, min(365, int(extend_days or 0)))
+        except ValueError:
+            days = 0
+        if days:
+            # продлеваем от конца текущего пробного периода, а если он уже прошёл — от сегодня
+            current_end = datetime.fromisoformat(target.trial_ends_at) if target.trial_ends_at else None
+            start = current_end if current_end and current_end > now_utc() else now_utc()
+            fields["trial_ends_at"] = (start + timedelta(days=days)).isoformat()
+            if "plan" not in fields and target.plan == "expired":
+                fields["plan"] = "trial"
+        if fields:
+            repo.set(tenant_id, **fields)
+            repo.log_ops(user["email"], tenant_id, "plan", json.dumps(fields, ensure_ascii=False))
+        return RedirectResponse(f"/ops/t/{tenant_id}?flash=saved", status_code=303)
+
+    @app.post("/ops/t/{tenant_id}/numbers")
+    async def ops_set_numbers(tenant_id: str, request: Request, wa_phone_number_id: str = Form(""),
+                              voice_number: str = Form("")):
+        user, _ = require_operator(request)
+        await check_csrf(request, user)
+        if not repo.get(tenant_id):
+            raise HTTPException(404, "not found")
+        wa = wa_phone_number_id.strip() or None
+        vn = normalize_phone(voice_number) if voice_number.strip() else None
+        for field, value, finder in (("wa", wa, repo.by_wa_phone_id), ("voice", vn, repo.by_voice_number)):
+            other = finder(value) if value else None
+            if other and other.id != tenant_id:
+                return RedirectResponse(f"/ops/t/{tenant_id}?error=taken", status_code=303)
+        repo.set(tenant_id, wa_phone_number_id=wa, voice_number=vn)
+        repo.log_ops(user["email"], tenant_id, "numbers", f"wa={wa} voice={vn}")
+        return RedirectResponse(f"/ops/t/{tenant_id}?flash=saved", status_code=303)
+
+    @app.post("/ops/t/{tenant_id}/owner")
+    async def ops_owner_action(tenant_id: str, request: Request, action: str = Form("")):
+        user, _ = require_operator(request)
+        await check_csrf(request, user)
+        owner = repo.owner_of(tenant_id)
+        target = repo.get(tenant_id)
+        if not owner or not target:
+            raise HTTPException(404, "not found")
+        if action == "reset":
+            await send_reset_email(request, owner, target.ui_lang)
+        elif action == "verify":
+            repo.mark_verified(owner["id"])
+        else:
+            raise HTTPException(400, "unknown action")
+        repo.log_ops(user["email"], tenant_id, f"owner_{action}", owner["email"])
+        return RedirectResponse(f"/ops/t/{tenant_id}?flash=saved", status_code=303)
 
     # ------------------------------------------------------- public chat
     def tenant_or_404(slug: str) -> Tenant:

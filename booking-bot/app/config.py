@@ -232,6 +232,8 @@ class Settings:
     # Защита от злоупотреблений (каждое сообщение стоит денег)
     max_messages_per_session: str = _env("MAX_MESSAGES_PER_SESSION", "40")
     max_messages_per_day_trial: str = _env("MAX_MESSAGES_PER_DAY_TRIAL", "300")
+    # Email-адреса операторов платформы (через запятую) — им доступна панель /ops
+    operator_emails: str = _env("OPERATOR_EMAILS")
     # Выключить защищённые cookie (только для локального запуска по http)
     insecure_cookies: str = _env("INSECURE_COOKIES", "")
 

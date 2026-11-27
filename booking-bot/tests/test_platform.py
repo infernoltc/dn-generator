@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.db import Database
+from app.mailer import Mailer
 from app.server import create_app
 from app.store import Store
 from app.tenants import TenantRepo, now_utc
@@ -20,12 +21,14 @@ from conftest import FakeClient, text, tool
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     settings = Settings(secret_key="test-secret", public_base_url="https://bot.example", insecure_cookies="1",
-                        stripe_webhook_secret="whsec_test", twilio_auth_token="", whatsapp_app_secret="")
+                        stripe_webhook_secret="whsec_test", twilio_auth_token="", whatsapp_app_secret="",
+                        operator_emails="boss@citabot.example")
     db = Database(":memory:")
     client = FakeClient(default="Hola, ¿en qué puedo ayudarle?")
-    app = create_app(settings=settings, db=db, client=client)
+    mailer = Mailer(host="")
+    app = create_app(settings=settings, db=db, client=client, mailer=mailer)
     http = TestClient(app, follow_redirects=False)
-    return {"app": app, "http": http, "db": db, "client": client, "repo": app.state.repo}
+    return {"app": app, "http": http, "db": db, "client": client, "repo": app.state.repo, "mailer": mailer}
 
 
 def signup(http, email="ana@example.com", name="Nails by Ana", niche="nails", country="ES", langs="es, en, ru"):
@@ -201,6 +204,10 @@ def test_telegram_connect_and_webhook(env, monkeypatch):
     signup(http)
     tenant = repo.by_slug("nails-by-ana")
     token = csrf_from(http, "/app/channels")
+    # без подтверждённого email подключить Telegram нельзя
+    r = http.post("/app/channels/telegram", data={"csrf": token, "token": "123456789:" + "A" * 35})
+    assert r.headers["location"] == "/app/channels?error=verify"
+    repo.mark_verified(repo.user_by_email("ana@example.com")["id"])
     r = http.post("/app/channels/telegram", data={"csrf": token, "token": "123456789:" + "A" * 35})
     assert r.status_code == 303
     tenant = repo.get(tenant.id)

@@ -1,0 +1,47 @@
+{% extends "_base.html" %}
+{% block title %}{{ t('ops_title') }} · CitaBot{% endblock %}
+{% block content %}
+<h1>🛠 {{ t('ops_title') }}</h1>
+<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+  <div class="card"><div class="stat">{{ stats.total }}</div><div class="muted small">{{ t('ops_businesses') }} · {{ t('ops_total') }}</div></div>
+  <div class="card"><div class="stat">{{ stats.trial_active }}</div><div class="muted small">{{ t('ops_trials') }}</div></div>
+  <div class="card"><div class="stat">{{ stats.basic + stats.pro + stats.voice }}</div><div class="muted small">{{ t('ops_paid') }} ({{ stats.basic }}/{{ stats.pro }}/{{ stats.voice }})</div></div>
+  <div class="card"><div class="stat">€{{ stats.mrr_eur }}</div><div class="muted small">{{ t('ops_mrr') }}</div></div>
+  <div class="card"><div class="stat">{{ stats.signups_7d }}</div><div class="muted small">{{ t('ops_signups') }}</div></div>
+  <div class="card"><div class="stat">{{ stats.messages_today }}</div><div class="muted small">{{ t('ops_msgs_today') }}</div></div>
+</div>
+
+<div class="card">
+  <form method="get" action="/ops" class="row" style="margin-bottom:12px">
+    <input name="q" value="{{ q }}" placeholder="{{ t('ops_search') }}" style="flex:1;min-width:200px">
+    <select name="plan" style="width:auto">
+      <option value="">{{ t('ops_all_plans') }}</option>
+      {% for p in plans %}<option value="{{ p }}" {{ 'selected' if p == plan_filter }}>{{ p }}</option>{% endfor %}
+    </select>
+    <button class="btn">🔍</button>
+  </form>
+  <div class="table-wrap"><table>
+    <tr><th>{{ t('business_name') }}</th><th>{{ t('ops_owner') }}</th><th>{{ t('niche') }}</th><th>{{ t('nav_billing') }}</th>
+        <th>{{ t('bookings_made') }} 30d</th><th>{{ t('messages') }} 30d</th><th>{{ t('nav_channels') }}</th><th>{{ t('ops_created') }}</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><a href="/ops/t/{{ r.id }}"><b>{{ r.name }}</b></a><br><span class="small muted">/b/{{ r.slug }}{% if r.country %} · {{ r.country }}{% endif %}</span></td>
+      <td class="small">{{ r.email or '—' }}{% if r.email and not r.email_verified_at %} <span title="{{ t('ops_not_verified') }}">⚠️</span>{% endif %}</td>
+      <td class="small">{{ r.niche }}</td>
+      <td><span class="pill">{{ r.plan }}</span>{% if r.plan == 'trial' and r.trial_ends_at %}<br><span class="small muted">→ {{ r.trial_ends_at[:10] }}</span>{% endif %}</td>
+      <td>{{ r.bookings_30 }}</td><td>{{ r.messages_30 }}</td>
+      <td class="small">{% if r.telegram_username %}TG {% endif %}{% if r.wa_phone_number_id %}WA {% endif %}{% if r.voice_number %}📞{% endif %}</td>
+      <td class="small muted">{{ r.created_at[:10] }}</td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="muted">{{ t('nothing') }}</td></tr>{% endfor %}
+  </table></div>
+</div>
+
+<div class="card">
+  <h2>{{ t('ops_log') }}</h2>
+  {% if log %}<div class="table-wrap"><table>
+    {% for l in log %}<tr><td class="small muted">{{ l.at[:16].replace('T', ' ') }}</td><td class="small">{{ l.operator }}</td>
+      <td class="small">{% if l.tenant_id %}<a href="/ops/t/{{ l.tenant_id }}">{{ l.tenant_id }}</a>{% endif %}</td><td class="small"><b>{{ l.action }}</b> {{ l.details }}</td></tr>{% endfor %}
+  </table></div>{% else %}<p class="muted">{{ t('nothing') }}</p>{% endif %}
+</div>
+{% endblock %}

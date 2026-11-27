@@ -209,14 +209,120 @@ class TenantRepo:
     def login(self, email: str, password: str) -> str | None:
         r = self.db.one("SELECT id, password_hash FROM users WHERE email=?", (email.strip().lower(),))
         if r and verify_password(password, r["password_hash"]):
+            self.db.execute("UPDATE users SET last_login_at=? WHERE id=?", (now_utc().isoformat(), r["id"]))
             return r["id"]
         # одинаковое время ответа, чтобы не угадывать существующие email
         verify_password(password, hash_password("x" * 8))
         return None
 
     def user(self, user_id: str) -> dict | None:
-        r = self.db.one("SELECT id, email, tenant_id FROM users WHERE id=?", (user_id,))
+        r = self.db.one("SELECT id, email, tenant_id, email_verified_at, session_version, created_at, last_login_at"
+                        " FROM users WHERE id=?", (user_id,))
         return dict(r) if r else None
+
+    def user_by_email(self, email: str) -> dict | None:
+        r = self.db.one("SELECT id FROM users WHERE email=?", (email.strip().lower(),))
+        return self.user(r["id"]) if r else None
+
+    def owner_of(self, tenant_id: str) -> dict | None:
+        r = self.db.one("SELECT id FROM users WHERE tenant_id=? ORDER BY created_at LIMIT 1", (tenant_id,))
+        return self.user(r["id"]) if r else None
+
+    # ------------------------------------------------ email tokens / password
+    @staticmethod
+    def _hash_token(raw: str) -> str:
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    def create_token(self, user_id: str, purpose: str, ttl: timedelta) -> str:
+        """Одноразовая ссылка (подтверждение email / сброс пароля). В базе хранится только хеш."""
+        raw = secrets.token_urlsafe(32)
+        now = now_utc()
+        # старые неиспользованные ссылки того же типа больше не действуют
+        self.db.execute("UPDATE email_tokens SET used_at=? WHERE user_id=? AND purpose=? AND used_at IS NULL",
+                        (now.isoformat(), user_id, purpose))
+        self.db.execute("INSERT INTO email_tokens (token_hash, user_id, purpose, expires_at, created_at)"
+                        " VALUES (?,?,?,?,?)", (self._hash_token(raw), user_id, purpose, (now + ttl).isoformat(),
+                                               now.isoformat()))
+        return raw
+
+    def peek_token(self, raw: str, purpose: str) -> str | None:
+        r = self.db.one("SELECT user_id, expires_at, used_at FROM email_tokens WHERE token_hash=? AND purpose=?",
+                        (self._hash_token(raw or ""), purpose))
+        if not r or r["used_at"] or datetime.fromisoformat(r["expires_at"]) < now_utc():
+            return None
+        return r["user_id"]
+
+    def consume_token(self, raw: str, purpose: str) -> str | None:
+        user_id = self.peek_token(raw, purpose)
+        if user_id:
+            self.db.execute("UPDATE email_tokens SET used_at=? WHERE token_hash=?",
+                            (now_utc().isoformat(), self._hash_token(raw)))
+        return user_id
+
+    def mark_verified(self, user_id: str) -> None:
+        self.db.execute("UPDATE users SET email_verified_at=COALESCE(email_verified_at, ?) WHERE id=?",
+                        (now_utc().isoformat(), user_id))
+
+    def set_password(self, user_id: str, password: str) -> None:
+        """Новый пароль + выход со всех устройств (меняется версия сессии)."""
+        if len(password) < 8:
+            raise SignupError("password")
+        self.db.execute("UPDATE users SET password_hash=?, session_version=session_version+1 WHERE id=?",
+                        (hash_password(password), user_id))
+
+    # -------------------------------------------------------------- operator
+    def list_for_ops(self, query: str = "", plan: str = "", limit: int = 200) -> list[dict]:
+        since = (now_utc().date() - timedelta(days=30)).isoformat()
+        since_ts = (now_utc() - timedelta(days=30)).isoformat()
+        sql = """
+            SELECT t.id, t.slug, t.niche, t.plan, t.trial_ends_at, t.created_at, t.telegram_username,
+                   t.voice_number, t.wa_phone_number_id, json_extract(t.config, '$.name') AS name,
+                   json_extract(t.config, '$.country') AS country,
+                   u.email, u.email_verified_at, u.last_login_at,
+                   (SELECT COALESCE(SUM(messages), 0) FROM usage WHERE tenant_id=t.id AND day>=?) AS messages_30,
+                   (SELECT COUNT(*) FROM bookings WHERE clinic_id=t.id AND created_at>=?) AS bookings_30
+            FROM tenants t LEFT JOIN users u ON u.tenant_id = t.id
+            WHERE 1=1"""
+        args: list = [since, since_ts]
+        if query:
+            sql += " AND (t.slug LIKE ? OR u.email LIKE ? OR json_extract(t.config, '$.name') LIKE ? OR t.id = ?)"
+            q = f"%{query.strip()}%"
+            args += [q, q, q, query.strip()]
+        if plan:
+            sql += " AND t.plan = ?"
+            args.append(plan)
+        sql += " ORDER BY t.created_at DESC LIMIT ?"
+        args.append(limit)
+        return [dict(r) for r in self.db.all(sql, args)]
+
+    def platform_stats(self) -> dict:
+        now = now_utc().isoformat()
+        r = self.db.one(
+            "SELECT COUNT(*) AS total,"
+            " SUM(plan='trial' AND trial_ends_at > ?) AS trial_active,"
+            " SUM(plan='trial' AND trial_ends_at <= ?) AS trial_expired,"
+            " SUM(plan='basic') AS basic, SUM(plan='pro') AS pro, SUM(plan='voice') AS voice,"
+            " SUM(plan='expired') AS expired FROM tenants WHERE plan != 'demo'", (now, now))
+        d = {k: (r[k] or 0) for k in r.keys()}
+        from .billing import PLANS
+        d["mrr_eur"] = sum(d[p] * PLANS[p]["price_eur"] for p in PLANS)
+        today = now_utc().date().isoformat()
+        m = self.db.one("SELECT COALESCE(SUM(messages),0) AS m FROM usage WHERE day=?", (today,))
+        d["messages_today"] = m["m"] if m else 0
+        week = (now_utc() - timedelta(days=7)).isoformat()
+        d["signups_7d"] = self.db.one("SELECT COUNT(*) AS c FROM users WHERE created_at>=?", (week,))["c"]
+        return d
+
+    def log_ops(self, operator: str, tenant_id: str | None, action: str, details: str = "") -> None:
+        self.db.execute("INSERT INTO ops_log (at, operator, tenant_id, action, details) VALUES (?,?,?,?,?)",
+                        (now_utc().isoformat(), operator, tenant_id, action, details[:1000]))
+
+    def ops_log(self, tenant_id: str | None = None, limit: int = 50) -> list[dict]:
+        if tenant_id:
+            rows = self.db.all("SELECT * FROM ops_log WHERE tenant_id=? ORDER BY id DESC LIMIT ?", (tenant_id, limit))
+        else:
+            rows = self.db.all("SELECT * FROM ops_log ORDER BY id DESC LIMIT ?", (limit,))
+        return [dict(r) for r in rows]
 
     def update_config(self, tenant_id: str, raw: dict) -> Tenant:
         business_from_dict(raw, business_id=tenant_id)  # бросит ConfigError

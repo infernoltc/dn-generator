@@ -1,0 +1,14 @@
+{% extends "_base.html" %}
+{% block title %}{{ t('reset_title') }} · CitaBot{% endblock %}
+{% block content %}
+<div class="auth card">
+  <h1>{{ t('reset_title') }}</h1>
+  {% if error %}<div class="banner err">{{ error }}</div>{% endif %}
+  <form method="post" action="/reset">
+    <input type="hidden" name="token" value="{{ token }}">
+    <label for="password">{{ t('password') }}</label>
+    <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+    <p style="margin-top:18px"><button class="btn" style="width:100%">{{ t('reset_btn') }}</button></p>
+  </form>
+</div>
+{% endblock %}

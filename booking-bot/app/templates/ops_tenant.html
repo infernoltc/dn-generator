@@ -1,0 +1,69 @@
+{% extends "_base.html" %}
+{% block title %}{{ target.config.name }} · {{ t('ops') }}{% endblock %}
+{% block content %}
+<p><a href="/ops">{{ t('ops_back') }}</a></p>
+<div class="row" style="justify-content:space-between">
+  <h1>{{ target.config.name }} <span class="pill">{{ target.plan }}</span></h1>
+  <a class="btn ghost sm" href="/b/{{ target.slug }}" target="_blank" rel="noopener">{{ t('ops_open_chat') }} ↗</a>
+</div>
+{% if error == 'taken' %}<div class="banner err">{{ t('ops_number_taken') }}</div>{% endif %}
+
+<div class="grid3">
+  <div class="card"><div class="stat">{{ stats.total - stats.cancelled }}</div><div class="muted small">{{ t('bookings_made') }} · 30d</div></div>
+  <div class="card"><div class="stat">{{ messages_30 }}</div><div class="muted small">{{ t('messages') }} · 30d</div></div>
+  <div class="card small">
+    <div><b>id</b> {{ target.id }} · /b/{{ target.slug }}</div>
+    <div>{{ t('niche') }}: {{ target.niche }} · {{ target.config.country or '—' }} · {{ target.config.timezone }}</div>
+    <div>{{ t('ops_created') }}: {{ target.created_at[:10] }}</div>
+    <div>Telegram: {{ ('@' ~ target.telegram_username) if target.telegram_username else t('not_connected') }}{% if target.owner_tg_chat_id %} · 🔔{% endif %}</div>
+    <div>Stripe: {{ target.stripe_customer_id or '—' }}</div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>{{ t('ops_plan_trial') }}</h2>
+    <p class="small muted">{% if target.trial_ends_at %}trial → {{ target.trial_ends_at[:10] }} ({{ target.trial_days_left }}){% endif %}</p>
+    <form method="post" action="/ops/t/{{ target.id }}/plan">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>{{ t('nav_billing') }}</label>
+      <select name="plan">{% for p in plans %}<option value="{{ p }}" {{ 'selected' if p == target.plan }}>{{ p }}</option>{% endfor %}</select>
+      <label>{{ t('ops_extend') }}</label>
+      <input name="extend_days" type="number" min="0" max="365" placeholder="0">
+      <p><button class="btn">{{ t('save') }}</button></p>
+    </form>
+  </div>
+  <div class="card">
+    <h2>{{ t('ops_numbers') }}</h2>
+    <form method="post" action="/ops/t/{{ target.id }}/numbers">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>{{ t('ops_wa_id') }}</label>
+      <input name="wa_phone_number_id" value="{{ target.wa_phone_number_id or '' }}" autocomplete="off">
+      <label>{{ t('ops_voice') }}</label>
+      <input name="voice_number" value="{{ target.voice_number or '' }}" autocomplete="off">
+      <p><button class="btn">{{ t('save') }}</button></p>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ t('ops_owner_actions') }}</h2>
+  {% if owner %}
+  <p>{{ owner.email }} · {% if owner.email_verified_at %}<span class="pill">✓ {{ t('ops_verified') }}</span>{% else %}⚠️ {{ t('ops_not_verified') }}{% endif %}
+     · {{ t('ops_last_login') }}: {{ (owner.last_login_at or '—')[:16].replace('T', ' ') }}</p>
+  <div class="row">
+    <form method="post" action="/ops/t/{{ target.id }}/owner"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="reset"><button class="btn ghost sm">{{ t('ops_send_reset') }}</button></form>
+    {% if not owner.email_verified_at %}
+    <form method="post" action="/ops/t/{{ target.id }}/owner"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="verify"><button class="btn ghost sm">{{ t('ops_mark_verified') }}</button></form>
+    {% endif %}
+  </div>
+  {% else %}<p class="muted">—</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>{{ t('ops_log') }}</h2>
+  {% if log %}<div class="table-wrap"><table>
+    {% for l in log %}<tr><td class="small muted">{{ l.at[:16].replace('T', ' ') }}</td><td class="small">{{ l.operator }}</td><td class="small"><b>{{ l.action }}</b> {{ l.details }}</td></tr>{% endfor %}
+  </table></div>{% else %}<p class="muted">{{ t('nothing') }}</p>{% endif %}
+</div>
+{% endblock %}

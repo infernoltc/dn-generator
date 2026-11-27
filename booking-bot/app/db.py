@@ -66,6 +66,23 @@ CREATE TABLE IF NOT EXISTS callbacks (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_callbacks ON callbacks(clinic_id, status);
+CREATE TABLE IF NOT EXISTS email_tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, purpose);
+CREATE TABLE IF NOT EXISTS ops_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    operator TEXT NOT NULL,
+    tenant_id TEXT,
+    action TEXT NOT NULL,
+    details TEXT
+);
 CREATE TABLE IF NOT EXISTS usage (
     tenant_id TEXT NOT NULL,
     day TEXT NOT NULL,
@@ -90,6 +107,21 @@ class Database:
         with self.lock:
             self.conn.execute("PRAGMA journal_mode=WAL") if path != ":memory:" else None
             self.conn.executescript(SCHEMA)
+            self._migrate()
+
+    # колонки, добавленные после первой версии: старые базы дополняются автоматически
+    MIGRATIONS = {
+        "users": {"email_verified_at": "TEXT", "session_version": "INTEGER NOT NULL DEFAULT 0",
+                  "last_login_at": "TEXT"},
+    }
+
+    def _migrate(self) -> None:
+        for table, cols in self.MIGRATIONS.items():
+            have = {r[1] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+            for col, ddl in cols.items():
+                if col not in have:
+                    self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+        self.conn.commit()
 
     def execute(self, sql: str, args: tuple | list = ()) -> sqlite3.Cursor:
         with self.lock:

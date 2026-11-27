@@ -16,6 +16,7 @@
     <a href="/app/settings" class="{{ 'on' if path == '/app/settings' }}">{{ t('nav_settings') }}</a>
     <a href="/app/channels" class="{{ 'on' if path == '/app/channels' }}">{{ t('nav_channels') }}</a>
     <a href="/app/billing" class="{{ 'on' if path == '/app/billing' }}">{{ t('nav_billing') }}</a>
+    {% if is_operator %}<a href="/ops" class="{{ 'on' if path.startswith('/ops') }}">🛠 {{ t('ops') }}</a>{% endif %}
   </nav>
   {% endif %}
   <div class="spacer"></div>
@@ -24,7 +25,17 @@
   <form method="post" action="/logout" style="margin:0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">{{ t('logout') }}</button></form>
   {% endif %}
 </header>
-{% if tenant and user %}
+{% if user and not user.email_verified_at %}
+  <div class="banner warn row" style="justify-content:space-between">
+    <span>✉️ {{ t('verify_banner', email=user.email) }}</span>
+    <form method="post" action="/app/verify/resend" style="margin:0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm ghost">{{ t('verify_resend') }}</button></form>
+  </div>
+{% endif %}
+{% if flash == 'verified' %}<div class="banner ok">{{ t('verify_ok') }}</div>
+{% elif flash == 'resent' %}<div class="banner ok">{{ t('verify_resent') }}</div>
+{% elif flash == 'saved' %}<div class="banner ok">{{ t('ops_saved') }}</div>{% endif %}
+{% if error == 'verify' %}<div class="banner err">{{ t('verify_needed') }}</div>{% endif %}
+{% if tenant and user and not path.startswith('/ops') %}
   {% if not tenant.active %}<div class="banner err">{{ t('trial_over') }} <a href="/app/billing">{{ t('choose_plan') }} →</a></div>
   {% elif tenant.plan == 'trial' %}<div class="banner warn">{{ t('trial_left', n=tenant.trial_days_left) }} · <a href="/app/billing">{{ t('choose_plan') }}</a></div>{% endif %}
 {% endif %}

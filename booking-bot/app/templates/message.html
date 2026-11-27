@@ -1,0 +1,9 @@
+{% extends "_base.html" %}
+{% block title %}{{ title }} · CitaBot{% endblock %}
+{% block content %}
+<div class="auth card">
+  <h1>{{ title }}</h1>
+  <div class="banner {{ kind or 'ok' }}">{{ text }}</div>
+  <p>{% if link %}<a class="btn" href="{{ link }}">{{ t('send_link') }}</a>{% else %}<a href="/login">{{ t('login') }} →</a>{% endif %}</p>
+</div>
+{% endblock %}
