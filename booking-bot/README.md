@@ -40,6 +40,7 @@
 | [docs/03-scenariy-dialoga.md](docs/03-scenariy-dialoga.md) | Эталон поведения бота (на примере стоматологии) |
 | [docs/04-intervyu-klinik.md](docs/04-intervyu-klinik.md) | Скрипты и вопросы для интервью с клиентами |
 | [docs/05-plan-zapuska.md](docs/05-plan-zapuska.md) | План на 90 дней и метрики |
+| [docs/06-zapusk-na-servere.md](docs/06-zapusk-na-servere.md) | Запуск на сервере: пошагово, проверка, Stripe, обслуживание |
 | [landing/index.html](landing/index.html) | Отдельный лендинг для клиник Испании (ES · CA · EN · RU) |
 
 ## Как устроено
@@ -108,7 +109,20 @@ python -m pytest -q
 Без Stripe кабинет работает: на странице тарифа будет «напишите нам», а тариф можно включить вручную в базе (`plan`).
 
 ## Деплой
-Сервер с https (для клиентов из ЕС — в ЕС). Минимум: VM, `uvicorn` за Caddy/nginx, `.env`, бэкап `data/citabot.sqlite3`. SQLite хватит на сотни бизнесов; при росте — перейти на PostgreSQL (весь SQL собран в `db.py`, `store.py`, `tenants.py`).
+Пошаговая инструкция: **[docs/06-zapusk-na-servere.md](docs/06-zapusk-na-servere.md)**. Коротко:
+```bash
+bash deploy/setup-server.sh <git-url> <ветка> <домен>     # Docker, файрвол, код, .env, бэкапы
+nano .env                                                 # ключи
+cd deploy && docker compose up -d --build                 # приложение + Caddy (автоматический HTTPS)
+docker compose exec app python -m app.selfcheck --send-test-email you@example.com
+```
+- `Dockerfile` — образ (не от root, healthcheck, один процесс).
+- `deploy/docker-compose.yml` + `deploy/Caddyfile` — приложение за Caddy с сертификатом Let's Encrypt.
+- `deploy/update.sh` — обновление: бэкап → код → пересборка → проверка.
+- `python -m app.backup` — резервная копия базы на ходу (cron раз в сутки, хранится 14).
+- `python -m app.selfcheck` — проверка ключей и внешних сервисов настоящими запросами.
+
+SQLite хватит на сотни бизнесов; при росте — перейти на PostgreSQL (весь SQL собран в `db.py`, `store.py`, `tenants.py`).
 
 ## Что ещё не сделано
 - Смена email и пароля из кабинета (сейчас — через «Забыли пароль?»), удаление аккаунта.

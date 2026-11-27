@@ -1,0 +1,37 @@
+# Запуск на сервере:  cd booking-bot/deploy && docker compose up -d --build
+# Нужны файлы: ../.env (ключи) и переменная DOMAIN (в deploy/.env или окружении).
+services:
+  app:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      DB_PATH: /app/data/citabot.sqlite3
+    volumes:
+      - citabot-data:/app/data   # база, ключ cookie и бэкапы (data/backups)
+    expose:
+      - "8000"
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  # Caddy сам получает и продлевает HTTPS-сертификат Let's Encrypt для DOMAIN
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env, e.g. DOMAIN=citabot.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  citabot-data:
+  caddy-data:
+  caddy-config:
