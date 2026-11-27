@@ -1,26 +1,39 @@
-"""HTTP-сервер: веб-чат, админка клиники, вебхуки телефона (Twilio) и WhatsApp (Meta)."""
+"""HTTP-сервер платформы: лендинг, регистрация, кабинет, публичный чат, вебхуки каналов и оплаты."""
 from __future__ import annotations
 
 import asyncio
-import base64
-import html
+import hashlib
+import hmac
+import json
 import logging
 import secrets
-from concurrent.futures import Future, ThreadPoolExecutor
+import time
+from collections import defaultdict, deque
+from datetime import datetime
 from pathlib import Path
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlparse
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
+from . import billing
 from .agent import BookingAgent, Reply, Session, SessionManager
-from .channels import voice, whatsapp
-from .config import Clinic, Settings, load_clinic, load_settings
-from .store import Store
+from .channels import telegram, voice, whatsapp
+from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
+from .db import Database
+from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
+from .landing_texts import LANDING
+from .niches import COUNTRIES, NICHES
+from .store import Store, normalize_phone
+from .tenants import Signer, SignupError, Tenant, TenantRepo, load_demo_config
 
 log = logging.getLogger("booking-bot")
-STATIC = Path(__file__).parent / "static"
+APP_DIR = Path(__file__).parent
+COOKIE = "cb_session"
+SESSION_TTL = 30 * 24 * 3600
 
 
 class ChatIn(BaseModel):
@@ -29,150 +42,480 @@ class ChatIn(BaseModel):
     language: str | None = None
 
 
-def create_app(settings: Settings | None = None, clinic: Clinic | None = None,
-               store: Store | None = None, client=None) -> FastAPI:
+class RateLimiter:
+    """Простое ограничение частоты в памяти: не больше `limit` событий за `window` секунд на ключ."""
+
+    def __init__(self, limit: int, window: int):
+        self.limit, self.window = limit, window
+        self.hits: dict[str, deque] = defaultdict(deque)
+
+    def allow(self, key: str) -> bool:
+        now = time.time()
+        q = self.hits[key]
+        while q and q[0] < now - self.window:
+            q.popleft()
+        if len(q) >= self.limit:
+            return False
+        q.append(now)
+        if len(self.hits) > 50_000:  # не даём словарю расти бесконечно
+            self.hits.clear()
+        return True
+
+
+class Runtime:
+    """Кэш «бизнес → (настройки, расписание, агент)»; пересобирается, когда владелец меняет настройки."""
+
+    def __init__(self, db: Database, settings: Settings, client):
+        self.db, self.settings, self.client = db, settings, client
+        self._cache: dict[str, tuple[str, Business, Store, BookingAgent]] = {}
+
+    def get(self, tenant: Tenant) -> tuple[Business, Store, BookingAgent]:
+        hit = self._cache.get(tenant.id)
+        if hit and hit[0] == tenant.updated_at:
+            return hit[1], hit[2], hit[3]
+        business = tenant.business()
+        store = Store(business, self.db)
+        agent = BookingAgent(business, store, self.settings, client=self.client)
+        self._cache[tenant.id] = (tenant.updated_at, business, store, agent)
+        return business, store, agent
+
+
+def create_app(settings: Settings | None = None, db: Database | None = None, client=None) -> FastAPI:
     settings = settings or load_settings()
-    clinic = clinic or load_clinic()
-    store = store or Store(clinic, settings.db_path)
-
-    def on_event(session: Session, event: dict) -> None:
-        # Здесь подключаются уведомления клинике (email, Telegram, Slack) и SMS/WhatsApp-подтверждение пациенту.
-        log.info("event %s session=%s channel=%s", event["type"], session.id, session.channel)
-
-    agent = BookingAgent(clinic, store, settings, client=client, on_event=on_event)
+    db = db or Database(settings.db_path)
+    repo = TenantRepo(db, trial_days=int(settings.trial_days))
+    signer = Signer.from_settings(settings.secret_key)
+    if client is None:
+        import anthropic
+        client = anthropic.Anthropic()
+    runtime = Runtime(db, settings, client)
     sessions = SessionManager(int(settings.session_ttl_minutes))
-    pool = ThreadPoolExecutor(max_workers=16)
-    voice_jobs: dict[str, Future] = {}
+    voice_jobs: dict[str, asyncio.Task] = {}
+    templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
+    chat_limiter = RateLimiter(30, 300)
+    auth_limiter = RateLimiter(10, 600)
+    max_per_session = int(settings.max_messages_per_session)
+    trial_daily_cap = int(settings.max_messages_per_day_trial)
+    secure_cookies = not settings.insecure_cookies
 
-    app = FastAPI(title="Booking bot", docs_url=None, redoc_url=None)
-    app.state.store = store
-    app.state.sessions = sessions
-    app.state.agent = agent
+    # демо-бизнес для лендинга (/b/demo)
+    if settings.demo_config and not repo.get("demo"):
+        try:
+            repo.create(load_demo_config(settings.demo_config), niche="dental", slug="demo", plan="demo",
+                        tenant_id="demo")
+        except Exception as e:
+            log.warning("demo tenant not created: %s", e)
 
-    # ------------------------------------------------------------- basics
+    app = FastAPI(title="CitaBot", docs_url=None, redoc_url=None)
+    app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
+    app.state.repo, app.state.db, app.state.sessions, app.state.runtime = repo, db, sessions, runtime
+
+    def base_url(request: Request) -> str:
+        return settings.public_base_url.rstrip("/") or str(request.base_url).rstrip("/")
+
+    # ----------------------------------------------------------- helpers
+    def ui_lang(request: Request, tenant: Tenant | None = None, allowed=UI_LANGS) -> str:
+        return pick_lang([request.query_params.get("lang"), request.cookies.get("lang"),
+                          tenant.ui_lang if tenant else None, request.headers.get("accept-language")],
+                         allowed, default="en")
+
+    def current(request: Request) -> tuple[dict, Tenant] | None:
+        uid = signer.unsign(request.cookies.get(COOKIE))
+        if not uid:
+            return None
+        user = repo.user(uid)
+        if not user:
+            return None
+        tenant = repo.get(user["tenant_id"])
+        return (user, tenant) if tenant else None
+
+    def require(request: Request) -> tuple[dict, Tenant]:
+        cur = current(request)
+        if not cur:
+            raise HTTPException(303, headers={"Location": "/login"})
+        return cur
+
+    def csrf_token(user_id: str) -> str:
+        return hmac.new(signer.key, f"csrf|{user_id}".encode(), hashlib.sha256).hexdigest()[:32]
+
+    async def check_csrf(request: Request, user: dict) -> None:
+        token = request.headers.get("x-csrf-token")
+        if not token:
+            form = await request.form()
+            token = form.get("csrf")
+        if not token or not hmac.compare_digest(str(token), csrf_token(user["id"])):
+            raise HTTPException(403, "CSRF check failed")
+
+    def render(request: Request, name: str, ctx: dict, lang: str, status: int = 200) -> HTMLResponse:
+        base = {"request": request, "lang": lang, "t": lambda k, **kw: t(k, lang, **kw), "ui_langs": UI_LANGS,
+                "lang_labels": LANG_LABELS}
+        resp = templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status)
+        if request.query_params.get("lang") in UI_LANGS + LANDING_LANGS:
+            resp.set_cookie("lang", request.query_params["lang"], max_age=365 * 24 * 3600, samesite="lax")
+        return resp
+
+    def app_ctx(request: Request, user: dict, tenant: Tenant) -> dict:
+        return {"user": user, "tenant": tenant, "csrf": csrf_token(user["id"]), "base": base_url(request),
+                "chat_url": f"{base_url(request)}/b/{tenant.slug}", "path": request.url.path}
+
+    def set_login(resp: Response, user_id: str) -> Response:
+        resp.set_cookie(COOKIE, signer.sign(user_id, SESSION_TTL), max_age=SESSION_TTL, httponly=True,
+                        samesite="lax", secure=secure_cookies)
+        return resp
+
+    def client_ip(request: Request) -> str:
+        fwd = request.headers.get("x-forwarded-for")
+        return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
+
+    async def notify_owner(tenant: Tenant, event: dict) -> None:
+        if not (tenant.telegram_token and tenant.owner_tg_chat_id):
+            return
+        lang = tenant.ui_lang
+        if event["type"] in ("booking_created", "booking_cancelled"):
+            b = event["booking"]
+            head = t("notif_booking" if event["type"] == "booking_created" else "notif_cancel", lang)
+            text = (f"{head}\n{b['start'][:16].replace('T', ' ')} · {b['service_name']}\n{b['staff_name']}\n"
+                    f"{b['patient_name']} · {b['patient_phone']}" + (f"\n{b['notes']}" if b.get("notes") else "")
+                    + f"\n{b['id']} · {b.get('channel') or ''}")
+        elif event["type"] == "callback_requested":
+            c = event["callback"]
+            text = (f"{t('notif_callback', lang)}{' 🔴' if c.get('urgent') else ''}\n"
+                    f"{c.get('patient_name') or ''} {c['patient_phone']}\n{c.get('reason', '')}")
+        else:
+            return
+        await telegram.send_message(tenant.telegram_token, tenant.owner_tg_chat_id, text)
+
+    async def handle_message(tenant: Tenant, session: Session, text: str) -> Reply:
+        """Общая точка входа для всех текстовых каналов: проверки тарифа и лимитов, затем бот."""
+        business, _, agent = runtime.get(tenant)
+        lang = (session.language or (business.languages[0] if business.languages else "en"))
+        if not tenant.active:
+            return Reply(t("inactive_bot", lang), ended=True)
+        session_turns = sum(1 for m in session.messages if m["role"] == "user"
+                            and any(b.get("type") == "text" for b in m["content"] if isinstance(b, dict)))
+        if session_turns >= max_per_session:
+            return Reply(t("inactive_bot", lang), ended=True)
+        used = repo.count_message(tenant.id)
+        if tenant.plan == "trial" and used > trial_daily_cap:
+            return Reply(t("inactive_bot", lang), ended=True)
+        reply: Reply = await asyncio.to_thread(agent.reply, session, text[:2000])
+        for ev in reply.events:
+            await notify_owner(tenant, ev)
+        return reply
+
+    # ------------------------------------------------------------ basics
     @app.get("/health")
     def health():
-        return {"ok": True, "clinic": clinic.id}
+        return {"ok": True}
+
+    @app.get("/lang/{code}")
+    def set_lang(code: str, request: Request):
+        ref = request.headers.get("referer") or "/"
+        target = urlparse(ref).path or "/"
+        resp = RedirectResponse(target if target.startswith("/") else "/", status_code=303)
+        if code in UI_LANGS + LANDING_LANGS:
+            resp.set_cookie("lang", code, max_age=365 * 24 * 3600, samesite="lax")
+        return resp
 
     @app.get("/", response_class=HTMLResponse)
-    def chat_page():
-        page = (STATIC / "chat.html").read_text(encoding="utf-8")
-        return page.replace("{{CLINIC_NAME}}", html.escape(clinic.name)).replace(
-            "{{BOT_NAME}}", html.escape(clinic.bot_name))
+    def landing(request: Request):
+        lang = ui_lang(request, allowed=LANDING_LANGS)
+        return render(request, "landing.html", {"L": LANDING, "landing_langs": LANDING_LANGS, "niches": NICHES,
+                                                 "logged_in": current(request) is not None}, lang)
 
-    @app.post("/api/chat")
-    async def chat(body: ChatIn):
+    # -------------------------------------------------------------- auth
+    @app.get("/signup", response_class=HTMLResponse)
+    def signup_page(request: Request):
+        lang = ui_lang(request)
+        accept = pick_lang([request.headers.get("accept-language")], list(COUNTRIES), "ES")
+        return render(request, "signup.html", {"niches": NICHES, "countries": COUNTRIES, "error": None, "form": {},
+                                                "default_country": "ES" if accept not in COUNTRIES else accept}, lang)
+
+    @app.post("/signup", response_class=HTMLResponse)
+    async def signup(request: Request, email: str = Form(""), password: str = Form(""), business_name: str = Form(""),
+                     owner_name: str = Form(""), niche: str = Form("other"), country: str = Form("ES"),
+                     client_langs: str = Form("")):
+        lang = ui_lang(request)
+        form = {"email": email, "business_name": business_name, "owner_name": owner_name, "niche": niche,
+                "country": country, "client_langs": client_langs}
+        ctx = {"niches": NICHES, "countries": COUNTRIES, "form": form, "default_country": country}
+        if not auth_limiter.allow("signup:" + client_ip(request)):
+            return render(request, "signup.html", {**ctx, "error": t("err_rate", lang)}, lang, 429)
+        langs = [x.strip().lower()[:2] for x in client_langs.replace(";", ",").split(",") if x.strip()]
+        try:
+            tenant, user_id = repo.signup(email, password, business_name, niche, country, langs, owner_name, lang)
+        except SignupError as e:
+            return render(request, "signup.html", {**ctx, "error": t(f"err_{e}", lang)}, lang, 400)
+        log.info("signup tenant=%s niche=%s country=%s", tenant.id, niche, country)
+        return set_login(RedirectResponse("/app/settings?welcome=1", status_code=303), user_id)
+
+    @app.get("/login", response_class=HTMLResponse)
+    def login_page(request: Request):
+        return render(request, "login.html", {"error": None, "email": ""}, ui_lang(request))
+
+    @app.post("/login", response_class=HTMLResponse)
+    async def login(request: Request, email: str = Form(""), password: str = Form("")):
+        lang = ui_lang(request)
+        if not auth_limiter.allow("login:" + client_ip(request)):
+            return render(request, "login.html", {"error": t("err_rate", lang), "email": email}, lang, 429)
+        user_id = await asyncio.to_thread(repo.login, email, password)
+        if not user_id:
+            return render(request, "login.html", {"error": t("err_login", lang), "email": email}, lang, 400)
+        return set_login(RedirectResponse("/app", status_code=303), user_id)
+
+    @app.post("/logout")
+    async def logout(request: Request):
+        cur = current(request)
+        if cur:
+            await check_csrf(request, cur[0])
+        resp = RedirectResponse("/", status_code=303)
+        resp.delete_cookie(COOKIE)
+        return resp
+
+    # --------------------------------------------------------- dashboard
+    def fmt_dt(value: str, business: Business) -> str:
+        try:
+            return datetime.fromisoformat(value).astimezone(business.tz).strftime("%d.%m %H:%M")
+        except Exception:
+            return value
+
+    @app.get("/app", response_class=HTMLResponse)
+    def dashboard(request: Request):
+        user, tenant = require(request)
+        lang = ui_lang(request, tenant)
+        business, store, _ = runtime.get(tenant)
+        bookings = store.list_bookings(limit=100)
+        callbacks = store.list_callbacks()
+        for b in bookings:
+            b["when"] = fmt_dt(b["start"], business)
+        for c in callbacks:
+            c["when"] = fmt_dt(c["created_at"], business)
+        return render(request, "dashboard.html", {**app_ctx(request, user, tenant), "bookings": bookings,
+                                                   "callbacks": callbacks, "stats": store.stats(),
+                                                   "messages_30": repo.usage_last_days(tenant.id)}, lang)
+
+    @app.post("/app/bookings/{booking_id}/cancel")
+    async def owner_cancel(booking_id: str, request: Request):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        runtime.get(tenant)[1].owner_cancel(booking_id)
+        return RedirectResponse("/app", status_code=303)
+
+    @app.post("/app/callbacks/{cb_id}/done")
+    async def callback_done(cb_id: str, request: Request):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        runtime.get(tenant)[1].close_callback(cb_id)
+        return RedirectResponse("/app", status_code=303)
+
+    # ---------------------------------------------------------- settings
+    @app.get("/app/settings", response_class=HTMLResponse)
+    def settings_page(request: Request):
+        user, tenant = require(request)
+        lang = ui_lang(request, tenant)
+        return render(request, "settings.html", {**app_ctx(request, user, tenant), "weekdays": WEEKDAYS,
+                                                  "welcome": request.query_params.get("welcome") == "1",
+                                                  "config_json": json.dumps(tenant.config, ensure_ascii=False)}, lang)
+
+    @app.post("/api/app/config")
+    async def save_config(request: Request):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        lang = ui_lang(request, tenant)
+        try:
+            body = await request.json()
+            raw = body["config"]
+        except Exception:
+            return JSONResponse({"ok": False, "error": "bad json"}, 400)
+        raw.pop("id", None)
+        try:
+            repo.update_config(tenant.id, raw)
+            if body.get("slug") and body["slug"] != tenant.slug:
+                repo.set(tenant.id, slug=body["slug"])
+            if body.get("ui_lang") in UI_LANGS:
+                repo.set(tenant.id, ui_lang=body["ui_lang"])
+        except ConfigError as e:
+            msg = str(e)
+            if msg == "slug":
+                msg = {"ru": "Этот адрес занят", "en": "This address is taken", "es": "Esta dirección está ocupada"}[lang]
+            return JSONResponse({"ok": False, "error": msg}, 400)
+        return {"ok": True, "slug": repo.get(tenant.id).slug}
+
+    # ---------------------------------------------------------- channels
+    @app.get("/app/channels", response_class=HTMLResponse)
+    def channels_page(request: Request):
+        user, tenant = require(request)
+        lang = ui_lang(request, tenant)
+        return render(request, "channels.html", {**app_ctx(request, user, tenant),
+                                                  "error": request.query_params.get("error"),
+                                                  "has_base": bool(settings.public_base_url)}, lang)
+
+    @app.post("/app/channels/telegram")
+    async def connect_telegram(request: Request, token: str = Form("")):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        if not settings.public_base_url:
+            return RedirectResponse("/app/channels?error=base", status_code=303)
+        secret = secrets.token_urlsafe(24)
+        url = f"{settings.public_base_url.rstrip('/')}/webhooks/telegram/{tenant.id}"
+        try:
+            username = await telegram.connect(token, url, secret)
+        except Exception as e:
+            log.warning("telegram connect failed for %s: %s", tenant.id, e)
+            return RedirectResponse("/app/channels?error=tg", status_code=303)
+        if tenant.telegram_token and tenant.telegram_token != token.strip():
+            await telegram.disconnect(tenant.telegram_token)
+        repo.set(tenant.id, telegram_token=token.strip(), telegram_secret=secret, telegram_username=username,
+                 owner_tg_chat_id=None)
+        return RedirectResponse("/app/channels", status_code=303)
+
+    @app.post("/app/channels/telegram/disconnect")
+    async def disconnect_telegram(request: Request):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        if tenant.telegram_token:
+            await telegram.disconnect(tenant.telegram_token)
+        repo.set(tenant.id, telegram_token=None, telegram_secret=None, telegram_username=None, owner_tg_chat_id=None)
+        return RedirectResponse("/app/channels", status_code=303)
+
+    # ----------------------------------------------------------- billing
+    def price_for(plan: str) -> str:
+        return {"basic": settings.stripe_price_basic, "pro": settings.stripe_price_pro,
+                "voice": settings.stripe_price_voice}.get(plan, "")
+
+    @app.get("/app/billing", response_class=HTMLResponse)
+    def billing_page(request: Request):
+        user, tenant = require(request)
+        lang = ui_lang(request, tenant)
+        return render(request, "billing.html", {**app_ctx(request, user, tenant), "plans": billing.PLANS,
+                                                 "stripe_ready": bool(settings.stripe_secret_key),
+                                                 "paid": request.query_params.get("paid") == "1"}, lang)
+
+    @app.post("/app/billing/checkout")
+    async def checkout(request: Request, plan: str = Form("")):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        price = price_for(plan)
+        if not settings.stripe_secret_key or not price:
+            return RedirectResponse("/app/billing", status_code=303)
+        url = await billing.create_checkout(settings.stripe_secret_key, price, plan, tenant.id, user["email"],
+                                            f"{base_url(request)}/app/billing?paid=1",
+                                            f"{base_url(request)}/app/billing", tenant.stripe_customer_id)
+        return RedirectResponse(url, status_code=303)
+
+    @app.post("/app/billing/portal")
+    async def portal(request: Request):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        if not settings.stripe_secret_key or not tenant.stripe_customer_id:
+            return RedirectResponse("/app/billing", status_code=303)
+        url = await billing.create_portal(settings.stripe_secret_key, tenant.stripe_customer_id,
+                                          f"{base_url(request)}/app/billing")
+        return RedirectResponse(url, status_code=303)
+
+    @app.post("/webhooks/stripe")
+    async def stripe_webhook(request: Request):
+        if not settings.stripe_webhook_secret:
+            raise HTTPException(503, "stripe not configured")
+        try:
+            event = billing.verify_webhook(await request.body(), request.headers.get("stripe-signature"),
+                                           settings.stripe_webhook_secret)
+        except billing.BillingError as e:
+            raise HTTPException(400, str(e))
+        obj = event.get("data", {}).get("object", {})
+        etype = event.get("type")
+        if etype == "checkout.session.completed":
+            tid = obj.get("client_reference_id") or (obj.get("metadata") or {}).get("tenant_id")
+            plan = (obj.get("metadata") or {}).get("plan", "basic")
+            if tid and repo.get(tid) and plan in billing.PLANS:
+                repo.set(tid, plan=plan, stripe_customer_id=obj.get("customer"),
+                         stripe_subscription_id=obj.get("subscription"))
+        elif etype in ("customer.subscription.updated", "customer.subscription.deleted"):
+            tid = (obj.get("metadata") or {}).get("tenant_id")
+            tenant = repo.get(tid) if tid else None
+            if tenant:
+                status = obj.get("status")
+                if etype.endswith("deleted") or status in ("canceled", "unpaid", "incomplete_expired"):
+                    repo.set(tenant.id, plan="expired")
+                elif status in ("active", "trialing"):
+                    plan = (obj.get("metadata") or {}).get("plan")
+                    if plan in billing.PLANS:
+                        repo.set(tenant.id, plan=plan)
+        return {"ok": True}
+
+    # ------------------------------------------------------- public chat
+    def tenant_or_404(slug: str) -> Tenant:
+        tenant = repo.by_slug(slug)
+        if not tenant:
+            raise HTTPException(404, "not found")
+        return tenant
+
+    @app.get("/b/{slug}", response_class=HTMLResponse)
+    def chat_page(slug: str, request: Request):
+        tenant = tenant_or_404(slug)
+        business = runtime.get(tenant)[0]
+        return templates.TemplateResponse(request, "chat.html", {
+            "request": request, "business": business, "slug": tenant.slug,
+            "embed": request.query_params.get("embed") == "1",
+            "languages": [(code, LANG_LABELS.get(code, code.upper())) for code in business.languages],
+        })
+
+    @app.post("/api/b/{slug}/chat")
+    async def chat(slug: str, body: ChatIn, request: Request):
+        tenant = tenant_or_404(slug)
         if not body.message.strip():
             raise HTTPException(400, "empty message")
-        session = sessions.get("web:" + body.session_id[:64], "web", language=body.language)
+        if not chat_limiter.allow("chat:" + client_ip(request)):
+            raise HTTPException(429, "too many messages")
+        session = sessions.get(f"web:{tenant.id}:{body.session_id[:64]}", "web", language=body.language)
         if not session.messages:
-            session.greeting = "Hola, soy el asistente virtual de la clínica. ¿En qué puedo ayudarle?"
-        reply: Reply = await asyncio.to_thread(agent.reply, session, body.message[:2000])
+            session.greeting = "(The web chat already showed a short welcome message from the virtual assistant.)"
+        reply = await handle_message(tenant, session, body.message)
         return {"reply": reply.text, "ended": reply.ended, "events": reply.events}
 
-    # -------------------------------------------------------------- admin
-    def check_admin(request: Request) -> None:
-        if not settings.admin_password:
-            raise HTTPException(503, "Set ADMIN_PASSWORD to enable the admin panel")
-        auth = request.headers.get("authorization", "")
-        ok = False
-        if auth.startswith("Basic "):
-            try:
-                user, _, pwd = base64.b64decode(auth[6:]).decode().partition(":")
-                ok = secrets.compare_digest(user, "admin") and secrets.compare_digest(pwd, settings.admin_password)
-            except Exception:
-                ok = False
-        if not ok:
-            raise HTTPException(401, "auth required", headers={"WWW-Authenticate": 'Basic realm="admin"'})
+    @app.get("/widget.js")
+    def widget_js(b: str, request: Request):
+        tenant = tenant_or_404(b)
+        js = (APP_DIR / "static" / "widget.js").read_text(encoding="utf-8")
+        js = js.replace("__CHAT_URL__", f"{base_url(request)}/b/{tenant.slug}?embed=1")
+        return Response(js, media_type="application/javascript", headers={"Cache-Control": "public, max-age=300"})
 
-    @app.get("/admin", response_class=HTMLResponse)
-    def admin(request: Request):
-        check_admin(request)
-        return render_admin(clinic, store)
+    # ---------------------------------------------------------- telegram
+    @app.post("/webhooks/telegram/{tenant_id}")
+    async def telegram_webhook(tenant_id: str, request: Request, background: BackgroundTasks):
+        tenant = repo.get(tenant_id)
+        secret = request.headers.get("x-telegram-bot-api-secret-token", "")
+        if not tenant or not tenant.telegram_secret or not hmac.compare_digest(secret, tenant.telegram_secret):
+            raise HTTPException(403, "bad secret")
+        msg = telegram.parse_update(await request.json())
+        if msg:
+            background.add_task(handle_telegram, tenant, msg)
+        return {"ok": True}
 
-    @app.post("/admin/callbacks/{cb_id}/done")
-    def callback_done(cb_id: str, request: Request):
-        check_admin(request)
-        store.close_callback(cb_id)
-        return RedirectResponse("/admin", status_code=303)
+    async def handle_telegram(tenant: Tenant, msg: dict) -> None:
+        token, chat_id, text = tenant.telegram_token, msg["chat_id"], (msg["text"] or "").strip()
+        if not token:
+            return
+        # привязка владельца для уведомлений: /start owner_CODE
+        if text.startswith("/start owner_") or text.startswith("/owner "):
+            code = text.split("owner_", 1)[-1] if "owner_" in text else text.split(" ", 1)[-1]
+            if tenant.owner_link_code and hmac.compare_digest(code.strip().upper(), tenant.owner_link_code):
+                repo.set(tenant.id, owner_tg_chat_id=str(chat_id))
+                await telegram.send_message(token, chat_id, t("notif_linked", tenant.ui_lang))
+                return
+        if text.startswith("/start"):
+            text = "Hello" if not msg.get("first_name") else f"Hello, I'm {msg['first_name']}"
+        if not text and not msg.get("phone"):
+            return
+        session = sessions.get(f"tg:{tenant.id}:{chat_id}", "telegram",
+                               caller_phone=msg.get("phone") or None)
+        if msg.get("phone") and not session.caller_phone:
+            session.caller_phone = normalize_phone(msg["phone"])
+        await telegram.send_typing(token, chat_id)
+        reply = await handle_message(tenant, session, text or "(shared contact)")
+        await telegram.send_message(token, chat_id, reply.text)
 
-    @app.get("/api/admin/bookings")
-    def admin_bookings(request: Request):
-        check_admin(request)
-        return {"bookings": store.list_bookings(), "callbacks": store.list_callbacks()}
-
-    # -------------------------------------------------------------- voice
-    async def twilio_params(request: Request) -> dict[str, str]:
-        params = dict(parse_qsl((await request.body()).decode()))
-        if settings.twilio_auth_token:
-            base = settings.public_base_url.rstrip("/")
-            url = (base + request.url.path + (("?" + request.url.query) if request.url.query else "")) if base \
-                else str(request.url)
-            if not voice.valid_twilio_signature(settings.twilio_auth_token, url, params,
-                                                request.headers.get("x-twilio-signature", "")):
-                raise HTTPException(403, "bad signature")
-        return params
-
-    def xml(body: str) -> Response:
-        return Response(body, media_type="application/xml")
-
-    @app.post("/voice/incoming")
-    async def voice_incoming(request: Request):
-        await twilio_params(request)
-        return xml(voice.menu_twiml(clinic))
-
-    @app.post("/voice/lang")
-    async def voice_lang(request: Request):
-        params = await twilio_params(request)
-        lang = request.query_params.get("lang") or voice.lang_from_digit(clinic, params.get("Digits"))
-        greeting = voice.greeting_for(clinic, lang)
-        session = sessions.get("call:" + params.get("CallSid", "test"), "voice",
-                               caller_phone=params.get("From"), language=lang)
-        session.greeting = greeting
-        return xml(voice.gather_twiml(greeting, lang))
-
-    @app.post("/voice/turn")
-    async def voice_turn(request: Request):
-        params = await twilio_params(request)
-        lang = request.query_params.get("lang", "es")
-        call_id = "call:" + params.get("CallSid", "test")
-        speech = (params.get("SpeechResult") or "").strip()
-        if not speech:
-            retries = int(request.query_params.get("retries", "0"))
-            if retries >= 1:
-                sessions.drop(call_id)
-                return xml(voice.hangup_twiml(voice.bye_text(lang), lang))
-            return xml(voice.gather_twiml(voice.no_input_text(lang), lang, retries=retries + 1))
-        session = sessions.get(call_id, "voice", caller_phone=params.get("From"), language=lang)
-        voice_jobs[call_id] = pool.submit(agent.reply, session, speech)
-        return xml(voice.wait_twiml(lang, first=True))
-
-    @app.post("/voice/poll")
-    async def voice_poll(request: Request):
-        params = await twilio_params(request)
-        lang = request.query_params.get("lang", "es")
-        call_id = "call:" + params.get("CallSid", "test")
-        job = voice_jobs.get(call_id)
-        if job is None:
-            return xml(voice.gather_twiml(voice.no_input_text(lang), lang))
-        if not job.done():
-            return xml(voice.wait_twiml(lang, first=False))
-        voice_jobs.pop(call_id, None)
-        reply: Reply = job.result()
-        if reply.ended:
-            sessions.drop(call_id)
-            return xml(voice.hangup_twiml(reply.text, lang))
-        return xml(voice.gather_twiml(reply.text, lang))
-
-    @app.post("/voice/status")
-    async def voice_status(request: Request):
-        """Twilio сообщает о завершении звонка — удаляем переписку из памяти."""
-        params = await twilio_params(request)
-        if params.get("CallStatus") in ("completed", "failed", "busy", "no-answer", "canceled"):
-            sessions.drop("call:" + params.get("CallSid", ""))
-        return PlainTextResponse("ok")
-
-    # ----------------------------------------------------------- whatsapp
+    # ---------------------------------------------------------- whatsapp
     @app.get("/webhooks/whatsapp")
     def wa_verify(request: Request):
         q = request.query_params
@@ -188,60 +531,123 @@ def create_app(settings: Settings | None = None, clinic: Clinic | None = None,
                 settings.whatsapp_app_secret, raw, request.headers.get("x-hub-signature-256")):
             raise HTTPException(403, "bad signature")
         try:
-            payload = await request.json()
-        except Exception:
+            payload = json.loads(raw)
+        except ValueError:
             raise HTTPException(400, "bad json")
         for msg in whatsapp.extract_messages(payload):
-            background.add_task(handle_wa_message, msg)
-        # Meta ждёт быстрый 200, ответ пациенту уходит отдельным запросом.
-        return JSONResponse({"ok": True})
+            tenant = repo.by_wa_phone_id(msg.get("phone_number_id") or "")
+            if tenant:
+                background.add_task(handle_wa_message, tenant, msg)
+            else:
+                log.warning("WhatsApp message for unknown phone_number_id %s", msg.get("phone_number_id"))
+        return JSONResponse({"ok": True})  # Meta ждёт быстрый 200
 
-    async def handle_wa_message(msg: dict) -> None:
-        to = msg["from"]
+    async def handle_wa_message(tenant: Tenant, msg: dict) -> None:
+        to, pid = msg["from"], msg["phone_number_id"]
+        business = runtime.get(tenant)[0]
         if not msg.get("text"):
-            await whatsapp.send_text(settings.whatsapp_token, settings.whatsapp_phone_number_id, to,
-                                     whatsapp.NON_TEXT_REPLY["es"])
+            lang = business.languages[0] if business.languages else "en"
+            await whatsapp.send_text(settings.whatsapp_token, pid, to,
+                                     whatsapp.NON_TEXT_REPLY.get(lang, whatsapp.NON_TEXT_REPLY["en"]))
             return
-        session = sessions.get("wa:" + to, "whatsapp", caller_phone=to)
-        reply: Reply = await asyncio.to_thread(agent.reply, session, msg["text"][:2000])
-        await whatsapp.send_text(settings.whatsapp_token, settings.whatsapp_phone_number_id, to, reply.text)
+        if tenant.plan == "basic":  # WhatsApp входит в тариф «Бизнес» и выше
+            await whatsapp.send_text(settings.whatsapp_token, pid, to, t("inactive_bot", "en"))
+            return
+        session = sessions.get(f"wa:{tenant.id}:{to}", "whatsapp", caller_phone=to)
+        reply = await handle_message(tenant, session, msg["text"])
+        await whatsapp.send_text(settings.whatsapp_token, pid, to, reply.text)
+
+    # ------------------------------------------------------------- voice
+    async def twilio_params(request: Request) -> dict[str, str]:
+        params = dict(parse_qsl((await request.body()).decode()))
+        if settings.twilio_auth_token:
+            base = settings.public_base_url.rstrip("/")
+            url = (base + request.url.path + (("?" + request.url.query) if request.url.query else "")) if base \
+                else str(request.url)
+            if not voice.valid_twilio_signature(settings.twilio_auth_token, url, params,
+                                                request.headers.get("x-twilio-signature", "")):
+                raise HTTPException(403, "bad signature")
+        return params
+
+    def xml(body: str) -> Response:
+        return Response(body, media_type="application/xml")
+
+    def voice_tenant(params: dict) -> Tenant | None:
+        return repo.by_voice_number(normalize_phone(params.get("To", "")))
+
+    def call_key(tenant: Tenant, params: dict) -> str:
+        return f"call:{tenant.id}:{params.get('CallSid', 'test')}"
+
+    @app.post("/voice/incoming")
+    async def voice_incoming(request: Request):
+        params = await twilio_params(request)
+        tenant = voice_tenant(params)
+        if not tenant or not tenant.active or not tenant.voice_allowed:
+            return xml(voice.unavailable_twiml())
+        return xml(voice.menu_twiml(runtime.get(tenant)[0]))
+
+    @app.post("/voice/lang")
+    async def voice_lang(request: Request):
+        params = await twilio_params(request)
+        tenant = voice_tenant(params)
+        if not tenant:
+            return xml(voice.unavailable_twiml())
+        business = runtime.get(tenant)[0]
+        lang = request.query_params.get("lang") or voice.lang_from_digit(business, params.get("Digits"))
+        greeting = voice.greeting_for(business, lang)
+        session = sessions.get(call_key(tenant, params), "voice", caller_phone=params.get("From"), language=lang)
+        session.greeting = greeting
+        return xml(voice.gather_twiml(greeting, lang))
+
+    @app.post("/voice/turn")
+    async def voice_turn(request: Request):
+        params = await twilio_params(request)
+        tenant = voice_tenant(params)
+        lang = request.query_params.get("lang", "en")
+        if not tenant:
+            return xml(voice.unavailable_twiml(lang))
+        key = call_key(tenant, params)
+        speech = (params.get("SpeechResult") or "").strip()
+        if not speech:
+            retries = int(request.query_params.get("retries", "0"))
+            if retries >= 1:
+                sessions.drop(key)
+                return xml(voice.hangup_twiml(voice.bye_text(lang), lang))
+            return xml(voice.gather_twiml(voice.no_input_text(lang), lang, retries=retries + 1))
+        session = sessions.get(key, "voice", caller_phone=params.get("From"), language=lang)
+        # бот работает в фоне, а Twilio тем временем слышит «один момент» и опрашивает /voice/poll
+        voice_jobs[key] = asyncio.create_task(handle_message(tenant, session, speech))
+        return xml(voice.wait_twiml(lang, first=True))
+
+    @app.post("/voice/poll")
+    async def voice_poll(request: Request):
+        params = await twilio_params(request)
+        tenant = voice_tenant(params)
+        lang = request.query_params.get("lang", "en")
+        if not tenant:
+            return xml(voice.unavailable_twiml(lang))
+        key = call_key(tenant, params)
+        job = voice_jobs.get(key)
+        if job is None:
+            return xml(voice.gather_twiml(voice.no_input_text(lang), lang))
+        if not job.done():
+            return xml(voice.wait_twiml(lang, first=False))
+        voice_jobs.pop(key, None)
+        reply: Reply = job.result()
+        if reply.ended:
+            sessions.drop(key)
+            return xml(voice.hangup_twiml(reply.text, lang))
+        return xml(voice.gather_twiml(reply.text, lang))
+
+    @app.post("/voice/status")
+    async def voice_status(request: Request):
+        params = await twilio_params(request)
+        tenant = voice_tenant(params)
+        if tenant and params.get("CallStatus") in ("completed", "failed", "busy", "no-answer", "canceled"):
+            sessions.drop(call_key(tenant, params))
+        return PlainTextResponse("ok")
 
     return app
-
-
-def render_admin(clinic: Clinic, store: Store) -> str:
-    e = html.escape
-    rows = "".join(
-        f"<tr class='{e(b['status'])}'><td>{e(b['start'][:16].replace('T', ' '))}</td><td>{e(b['service_name'])}</td>"
-        f"<td>{e(b['staff_name'])}</td><td>{e(b['patient_name'])}</td><td>{e(b['patient_phone'])}</td>"
-        f"<td>{e(b['insurance'] or '')}</td><td>{e(b['language'] or '')}</td><td>{e(b['channel'] or '')}</td>"
-        f"<td>{e(b['notes'] or '')}</td><td>{e(b['id'])}</td><td>{e(b['status'])}</td></tr>"
-        for b in store.list_bookings()
-    ) or "<tr><td colspan='11'>Sin citas</td></tr>"
-    cbs = "".join(
-        f"<tr><td>{'🔴' if c['urgent'] else ''}</td><td>{e(c['created_at'][:16].replace('T', ' '))}</td>"
-        f"<td>{e(c['patient_name'] or '')}</td><td>{e(c['patient_phone'])}</td><td>{e(c['reason'])}</td>"
-        f"<td>{e(c['language'] or '')}</td><td><form method='post' action='/admin/callbacks/{e(c['id'])}/done'>"
-        f"<button>Hecho</button></form></td></tr>"
-        for c in store.list_callbacks()
-    ) or "<tr><td colspan='7'>Nada pendiente</td></tr>"
-    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel · {e(clinic.name)}</title>
-<style>
-body{{font-family:system-ui,sans-serif;margin:16px;color:#1d2433;background:#f6f7fb}}
-h1{{font-size:20px}} h2{{font-size:16px;margin-top:28px}}
-.wrap{{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 1px 3px #0001}}
-table{{border-collapse:collapse;width:100%;font-size:13px}} th,td{{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}
-th{{background:#f0f2f7}} tr.cancelled td{{color:#999;text-decoration:line-through}}
-button{{padding:4px 10px;border-radius:6px;border:1px solid #ccd;background:#fff;cursor:pointer}}
-</style></head><body>
-<h1>{e(clinic.name)} — panel del asistente</h1>
-<h2>Llamadas pendientes de devolver</h2>
-<div class="wrap"><table><tr><th></th><th>Creado</th><th>Nombre</th><th>Teléfono</th><th>Motivo</th><th>Idioma</th><th></th></tr>{cbs}</table></div>
-<h2>Próximas citas</h2>
-<div class="wrap"><table><tr><th>Fecha</th><th>Servicio</th><th>Profesional</th><th>Paciente</th><th>Teléfono</th>
-<th>Seguro</th><th>Idioma</th><th>Canal</th><th>Motivo</th><th>Código</th><th>Estado</th></tr>{rows}</table></div>
-</body></html>"""
 
 
 def build_default_app() -> FastAPI:

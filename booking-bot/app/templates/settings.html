@@ -1,0 +1,150 @@
+{% extends "_base.html" %}
+{% block title %}{{ t('nav_settings') }} · CitaBot{% endblock %}
+{% block content %}
+{% if welcome %}
+<div class="banner ok"><b>{{ t('welcome') }}</b></div>
+<div class="steps" style="margin-bottom:16px">
+  <div class="card"><h3>1. {{ t('step1') }}</h3><p class="muted small">↓</p></div>
+  <div class="card"><h3>2. {{ t('step2') }}</h3><a class="btn sm" href="{{ chat_url }}" target="_blank" rel="noopener">{{ t('test_bot') }} ↗</a></div>
+  <div class="card"><h3>3. {{ t('step3') }}</h3><a class="btn sm ghost" href="/app/channels">{{ t('nav_channels') }} →</a></div>
+</div>
+{% endif %}
+<h1>{{ t('nav_settings') }}</h1>
+<div id="msg"></div>
+<form id="f" onsubmit="return false">
+  <div class="card">
+    <h2>{{ t('s_general') }}</h2>
+    <div class="grid2">
+      <div><label>{{ t('business_name') }}</label><input data-k="name" required maxlength="80"></div>
+      <div><label>{{ t('s_bot_name') }}</label><input data-k="bot_name" maxlength="40"></div>
+      <div><label>{{ t('s_address') }}</label><input data-k="address"></div>
+      <div><label>{{ t('s_phone') }}</label><input data-k="phone_human"></div>
+      <div><label>{{ t('s_website') }}</label><input data-k="website"></div>
+      <div><label>{{ t('s_type') }}</label><input data-k="business_type"></div>
+      <div><label>{{ t('s_tz') }}</label><input data-k="timezone" placeholder="Europe/Madrid"></div>
+      <div class="grid2" style="gap:0 8px"><div><label>{{ t('s_currency') }}</label><input data-k="currency" maxlength="5"></div><div><label>{{ t('s_emergency') }}</label><input data-k="emergency_number" maxlength="8"></div></div>
+      <div><label>{{ t('s_langs') }}</label><input id="langs"></div>
+      <div><label>{{ t('s_link') }}</label><div class="row" style="flex-wrap:nowrap"><span class="small muted">{{ base }}/b/</span><input id="slug" value="{{ tenant.slug }}" maxlength="40"></div></div>
+    </div>
+    <label class="check"><input type="checkbox" data-k="medical"> {{ t('s_medical') }}</label>
+  </div>
+
+  <div class="card">
+    <h2>{{ t('s_services') }}</h2>
+    <div id="services"></div>
+    <p><button type="button" class="btn ghost sm" id="addSvc">{{ t('s_add_service') }}</button></p>
+  </div>
+
+  <div class="card">
+    <h2>{{ t('s_staff') }}</h2>
+    <div id="staff"></div>
+    <p><button type="button" class="btn ghost sm" id="addStaff">{{ t('s_add_staff') }}</button></p>
+  </div>
+
+  <div class="card">
+    <h2>{{ t('s_hours') }}</h2>
+    <p class="small muted">{{ t('s_break') }}</p>
+    <div id="hours"></div>
+    <label>{{ t('s_closed') }}</label><textarea id="closed" placeholder="2026-12-25"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>{{ t('s_booking') }}</h2>
+    <div class="grid3">
+      <div><label>{{ t('s_step') }}</label><input type="number" min="5" max="120" data-k="slot_step_minutes" data-num></div>
+      <div><label>{{ t('s_notice') }}</label><input type="number" min="0" data-k="min_notice_minutes" data-num></div>
+      <div><label>{{ t('s_horizon') }}</label><input type="number" min="1" max="180" data-k="booking_horizon_days" data-num></div>
+    </div>
+    <label>{{ t('s_rules') }}</label><textarea data-k="booking_rules" rows="4"></textarea>
+    <label>{{ t('s_faq') }}</label><textarea id="faq" rows="4"></textarea>
+    <label>{{ t('s_insurance') }}</label><input id="ins">
+  </div>
+
+  <div class="sticky-save"><button class="btn" id="save">{{ t('save') }}</button><span id="status" class="small muted"></span></div>
+</form>
+
+<script>
+const CFG = {{ tenant.config|tojson }};
+const CSRF = {{ csrf|tojson }};
+const UI = {{ {'name': t('s_name'), 'minutes': t('s_minutes'), 'price': t('s_price'), 'notes': t('s_notes'), 'remove': t('remove'),
+             'role': t('s_role'), 'does': t('s_does'), 'saved': t('saved'), 'days': {'mon':'Mon','tue':'Tue','wed':'Wed','thu':'Thu','fri':'Fri','sat':'Sat','sun':'Sun'}}|tojson }};
+const DAYS = {{ weekdays|tojson }};
+const DAY_NAMES = {ru:['Пн','Вт','Ср','Чт','Пт','Сб','Вс'], en:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], es:['Lu','Ma','Mi','Ju','Vi','Sá','Do']}[{{ lang|tojson }}];
+const MAIN = (CFG.languages && CFG.languages[0]) || {{ lang|tojson }};
+
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'on') for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn); else if (k in e && typeof v !== 'string') e[k] = v; else e.setAttribute(k, v); } kids.flat().forEach(k => e.append(k)); return e; };
+const svcName = s => (s.name && (s.name[MAIN] || s.name[{{ lang|tojson }}] || Object.values(s.name)[0])) || '';
+const newId = p => p + '_' + Math.random().toString(36).slice(2, 7);
+
+// простые поля
+document.querySelectorAll('[data-k]').forEach(inp => {
+  const k = inp.dataset.k;
+  if (inp.type === 'checkbox') { inp.checked = !!CFG[k]; inp.onchange = () => CFG[k] = inp.checked; }
+  else { inp.value = CFG[k] ?? ''; inp.oninput = () => CFG[k] = inp.dataset.num !== undefined ? Number(inp.value) : inp.value; }
+});
+const langs = document.getElementById('langs'); langs.value = (CFG.languages || []).join(', ');
+langs.oninput = () => CFG.languages = langs.value.split(/[,\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+const faq = document.getElementById('faq'); faq.value = (CFG.faq || []).join('\n'); faq.oninput = () => CFG.faq = faq.value.split('\n').filter(x => x.trim());
+const ins = document.getElementById('ins'); ins.value = (CFG.insurances_accepted || []).join(', ');
+ins.oninput = () => CFG.insurances_accepted = ins.value.split(',').map(x => x.trim()).filter(Boolean);
+const closed = document.getElementById('closed'); closed.value = (CFG.closed_dates || []).join('\n');
+closed.oninput = () => CFG.closed_dates = closed.value.split(/\s+/).filter(Boolean);
+
+function renderServices() {
+  const box = document.getElementById('services'); box.replaceChildren();
+  CFG.services.forEach((s, i) => {
+    box.append(el('div', {class: 'svc-row'},
+      el('div', {class: 'wide'}, el('label', {}, UI.name), el('input', {value: svcName(s), on: {input: e => { s.name = {[MAIN]: e.target.value}; }, change: renderStaff}})),
+      el('div', {}, el('label', {}, UI.minutes), el('input', {type: 'number', min: 5, max: 600, value: s.duration_min, on: {input: e => s.duration_min = Number(e.target.value)}})),
+      el('div', {}, el('label', {}, UI.price), el('input', {value: s.price || '', on: {input: e => s.price = e.target.value}})),
+      el('div', {class: 'wide'}, el('label', {}, UI.notes), el('input', {value: s.notes || '', on: {input: e => s.notes = e.target.value}})),
+      el('button', {type: 'button', class: 'btn sm ghost', on: {click: () => { CFG.services.splice(i, 1); renderServices(); renderStaff(); }}}, '✕')));
+  });
+}
+function renderStaff() {
+  const box = document.getElementById('staff'); box.replaceChildren();
+  CFG.staff.forEach((m, i) => {
+    const svcs = el('div', {class: 'svcs'}, CFG.services.map(s => {
+      const cb = el('input', {type: 'checkbox', checked: (m.services || []).includes(s.id), on: {change: e => {
+        m.services = (m.services || []).filter(x => x !== s.id); if (e.target.checked) m.services.push(s.id); }}});
+      return el('label', {class: 'check', style: 'margin:0;font-weight:500'}, cb, svcName(s) || '—');
+    }));
+    box.append(el('div', {class: 'staff-row'},
+      el('div', {}, el('label', {}, UI.name), el('input', {value: m.name || '', on: {input: e => m.name = e.target.value}})),
+      el('div', {}, el('label', {}, UI.role), el('input', {value: m.role || '', on: {input: e => m.role = e.target.value}})),
+      el('div', {class: 'wide'}, el('label', {}, UI.does), svcs),
+      el('button', {type: 'button', class: 'btn sm ghost', on: {click: () => { CFG.staff.splice(i, 1); renderStaff(); }}}, '✕')));
+  });
+}
+function renderHours() {
+  const box = document.getElementById('hours'); box.replaceChildren();
+  CFG.hours = CFG.hours || {};
+  DAYS.forEach((d, i) => {
+    const ranges = CFG.hours[d] = CFG.hours[d] || [];
+    const inp = (r, j, cls) => el('input', {type: 'time', class: cls || '', value: (ranges[r] || [])[j] || '', on: {input: e => {
+      ranges[r] = ranges[r] || ['', '']; ranges[r][j] = e.target.value; }}});
+    box.append(el('div', {class: 'hours-row'}, el('b', {}, DAY_NAMES[i]), inp(0, 0), inp(0, 1), inp(1, 0, 'b2'), inp(1, 1, 'b2')));
+  });
+}
+document.getElementById('addSvc').onclick = () => { CFG.services.push({id: newId('svc'), name: {[MAIN]: ''}, duration_min: 60, price: '', notes: ''}); renderServices(); renderStaff(); };
+document.getElementById('addStaff').onclick = () => { CFG.staff.push({id: newId('staff'), name: '', role: '', services: CFG.services.map(s => s.id)}); renderStaff(); };
+renderServices(); renderStaff(); renderHours();
+
+document.getElementById('save').onclick = async () => {
+  const status = document.getElementById('status'), msg = document.getElementById('msg'), btn = document.getElementById('save');
+  btn.disabled = true; status.textContent = '…'; msg.replaceChildren();
+  const cfg = JSON.parse(JSON.stringify(CFG));
+  for (const d of DAYS) cfg.hours[d] = (cfg.hours[d] || []).filter(r => r && r[0] && r[1]);
+  cfg.services = cfg.services.filter(s => svcName(s).trim());
+  cfg.staff = cfg.staff.filter(m => (m.name || '').trim());
+  try {
+    const r = await fetch('/api/app/config', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': CSRF},
+      body: JSON.stringify({config: cfg, slug: document.getElementById('slug').value.trim()})});
+    const data = await r.json();
+    if (data.ok) { status.textContent = '✓ ' + UI.saved; document.getElementById('slug').value = data.slug; }
+    else { status.textContent = ''; msg.append(el('div', {class: 'banner err'}, data.error || 'Error')); window.scrollTo(0, 0); }
+  } catch (e) { status.textContent = 'Error'; }
+  finally { btn.disabled = false; }
+};
+</script>
+{% endblock %}

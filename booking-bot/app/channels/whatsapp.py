@@ -12,6 +12,8 @@ GRAPH_URL = "https://graph.facebook.com/v21.0"
 
 NON_TEXT_REPLY = {
     "es": "Por ahora solo puedo leer mensajes de texto. ¿Me lo puede escribir, por favor?",
+    "en": "For now I can only read text messages. Could you type it, please?",
+    "ru": "Пока я понимаю только текст. Напишите, пожалуйста, сообщением.",
 }
 
 
@@ -24,11 +26,12 @@ def valid_signature(app_secret: str, raw_body: bytes, header: str | None) -> boo
 
 
 def extract_messages(payload: dict) -> list[dict]:
-    """Достаёт входящие сообщения из вебхука: [{from, id, type, text, name}]."""
+    """Достаёт входящие сообщения из вебхука: [{from, id, type, text, name, phone_number_id}]."""
     out = []
     for entry in payload.get("entry", []):
         for change in entry.get("changes", []):
             value = change.get("value", {})
+            phone_number_id = (value.get("metadata") or {}).get("phone_number_id")
             names = {c.get("wa_id"): c.get("profile", {}).get("name") for c in value.get("contacts", [])}
             for msg in value.get("messages", []):
                 text = None
@@ -46,6 +49,7 @@ def extract_messages(payload: dict) -> list[dict]:
                     "type": msg.get("type"),
                     "text": text,
                     "name": names.get(msg.get("from")),
+                    "phone_number_id": phone_number_id,
                 })
     return out
 

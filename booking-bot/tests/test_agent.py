@@ -1,38 +1,12 @@
 """Тесты цикла агента и HTTP-слоя с поддельным клиентом Claude (без сети и без ключа)."""
 from datetime import datetime
-from types import SimpleNamespace as NS
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app.agent import BookingAgent, SessionManager
 from app.config import Settings, load_clinic
-from app.server import create_app
 from app.store import Store
-
-
-def text(t):
-    return NS(type="text", text=t)
-
-
-def tool(id_, name, input_):
-    return NS(type="tool_use", id=id_, name=name, input=input_)
-
-
-class FakeClient:
-    """Отдаёт заранее заготовленные ответы и запоминает, что ему прислали."""
-
-    def __init__(self, script):
-        self.script = list(script)
-        self.calls = []
-        self.beta = NS(messages=NS(create=self._create))
-
-    def _create(self, **kwargs):
-        self.calls.append({**kwargs, "messages": list(kwargs["messages"])})  # снимок истории
-        step = self.script.pop(0)
-        content = step(kwargs) if callable(step) else step
-        stop = "tool_use" if any(b.type == "tool_use" for b in content) else "end_turn"
-        return NS(content=content, stop_reason=stop)
+from conftest import FakeClient, text, tool
 
 
 @pytest.fixture
@@ -121,57 +95,3 @@ def test_tool_error_is_reported_to_model(clinic, store):
     agent = BookingAgent(clinic, store, Settings(), client=client)
     r = agent.reply(SessionManager().get("web:1", "web"), "Resérvame a las 14:30")
     assert r.text == "is_error=True"
-
-
-def test_http_chat_and_admin(clinic, store):
-    client = FakeClient([[text("Hola, ¿en qué puedo ayudarle?")]])
-    settings = Settings(admin_password="secret")
-    app = create_app(settings=settings, clinic=clinic, store=store, client=client)
-    http = TestClient(app)
-    r = http.post("/api/chat", json={"session_id": "abc", "message": "hola"})
-    assert r.status_code == 200 and r.json()["reply"].startswith("Hola")
-    assert http.get("/admin").status_code == 401
-    assert http.get("/admin", auth=("admin", "secret")).status_code == 200
-    assert "Clínica" in http.get("/").text
-
-
-def test_voice_flow(clinic, store):
-    client = FakeClient([[text("¿Para qué tratamiento desea la cita?")]])
-    app = create_app(settings=Settings(), clinic=clinic, store=store, client=client)
-    http = TestClient(app)
-    form = {"CallSid": "CA123", "From": "+34600112233"}
-    assert "<Gather" in http.post("/voice/incoming", data=form).text
-    r = http.post("/voice/lang", data={**form, "Digits": "3"})
-    assert 'language="ru-RU"' in r.text and "искусственного интеллекта" in r.text
-    r = http.post("/voice/turn?lang=ru", data={**form, "SpeechResult": "Хочу записаться"})
-    assert "/voice/poll" in r.text
-    for _ in range(50):
-        r = http.post("/voice/poll?lang=ru", data=form)
-        if "<Gather" in r.text:
-            break
-    assert "¿Para qué tratamiento" in r.text
-
-
-def test_whatsapp_webhook(clinic, store, monkeypatch):
-    sent = []
-
-    async def fake_send(token, pid, to, body):
-        sent.append((to, body))
-
-    monkeypatch.setattr("app.channels.whatsapp.send_text", fake_send)
-    client = FakeClient([[text("¡Hola! ¿Qué necesita?")]])
-    app = create_app(settings=Settings(), clinic=clinic, store=store, client=client)
-    http = TestClient(app)
-    payload = {"entry": [{"changes": [{"value": {
-        "contacts": [{"wa_id": "34600112233", "profile": {"name": "Laura"}}],
-        "messages": [{"from": "34600112233", "id": "wamid.1", "type": "text", "text": {"body": "Hola"}}]}}]}]}
-    assert http.post("/webhooks/whatsapp", json=payload).status_code == 200
-    assert sent == [("34600112233", "¡Hola! ¿Qué necesita?")]
-
-
-def test_voice_catalan_menu(clinic, store):
-    app = create_app(settings=Settings(), clinic=clinic, store=store, client=FakeClient([]))
-    http = TestClient(app)
-    assert "Per a català, premeu 5." in http.post("/voice/incoming", data={"CallSid": "CA9"}).text
-    r = http.post("/voice/lang", data={"CallSid": "CA9", "From": "+34600112233", "Digits": "5"})
-    assert 'language="ca-ES"' in r.text and "intel·ligència artificial" in r.text

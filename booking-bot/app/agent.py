@@ -30,7 +30,7 @@ FALLBACK_TEXT = {
 @dataclass
 class Session:
     id: str
-    channel: str  # "voice" | "whatsapp" | "web"
+    channel: str  # "voice" | "whatsapp" | "telegram" | "web"
     caller_phone: str | None = None  # номер, подтверждённый каналом (Caller ID / WhatsApp)
     language: str | None = None
     greeting: str | None = None  # приветствие, уже произнесённое системой (голосовой канал)
@@ -195,8 +195,12 @@ class BookingAgent:
                 return {"ok": True, "booking": booking}, False, {"type": "booking_created", "booking": booking}
 
             if name == "find_my_bookings":
-                phone = self._lookup_phone(session, args["patient_phone"])
-                return {"bookings": self.store.find_bookings(phone)}, False, None
+                if session.caller_phone:
+                    return {"bookings": self.store.find_bookings(session.caller_phone)}, False, None
+                code = (args.get("booking_code") or "").strip()
+                if not code:
+                    return {"error": "Phone not verified on this channel: ask for the booking code too."}, True, None
+                return {"bookings": self.store.find_bookings(args["patient_phone"], booking_code=code)}, False, None
 
             if name == "cancel_booking":
                 phone = self._lookup_phone(session, args["patient_phone"])

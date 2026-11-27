@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}CitaBot{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="logo" href="{{ '/app' if user else '/' }}">Cita<span>Bot</span></a>
+  {% if user %}
+  <nav class="tabs">
+    <a href="/app" class="{{ 'on' if path == '/app' }}">{{ t('nav_dashboard') }}</a>
+    <a href="/app/settings" class="{{ 'on' if path == '/app/settings' }}">{{ t('nav_settings') }}</a>
+    <a href="/app/channels" class="{{ 'on' if path == '/app/channels' }}">{{ t('nav_channels') }}</a>
+    <a href="/app/billing" class="{{ 'on' if path == '/app/billing' }}">{{ t('nav_billing') }}</a>
+  </nav>
+  {% endif %}
+  <div class="spacer"></div>
+  <div class="langs">{% for l in ui_langs %}<a href="/lang/{{ l }}" class="{{ 'on' if l == lang }}">{{ l|upper }}</a>{% endfor %}</div>
+  {% if user %}
+  <form method="post" action="/logout" style="margin:0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">{{ t('logout') }}</button></form>
+  {% endif %}
+</header>
+{% if tenant and user %}
+  {% if not tenant.active %}<div class="banner err">{{ t('trial_over') }} <a href="/app/billing">{{ t('choose_plan') }} →</a></div>
+  {% elif tenant.plan == 'trial' %}<div class="banner warn">{{ t('trial_left', n=tenant.trial_days_left) }} · <a href="/app/billing">{{ t('choose_plan') }}</a></div>{% endif %}
+{% endif %}
+{% block content %}{% endblock %}
+</div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{% extends "_base.html" %}
+{% block title %}{{ t('nav_dashboard') }} · {{ tenant.config.name }}{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>{{ tenant.config.name }}</h1>
+  <a class="btn" href="{{ chat_url }}" target="_blank" rel="noopener">{{ t('test_bot') }} ↗</a>
+</div>
+
+<div class="grid3">
+  <div class="card"><div class="muted small">{{ t('stats_30') }}</div><div class="stat">{{ stats.total - stats.cancelled }}</div><div class="muted small">{{ t('bookings_made') }}</div></div>
+  <div class="card"><div class="muted small">{{ t('stats_30') }}</div><div class="stat">{{ messages_30 }}</div><div class="muted small">{{ t('messages') }}</div></div>
+  <div class="card"><div class="muted small">{{ t('callbacks') }}</div><div class="stat">{{ callbacks|length }}</div><div class="muted small">&nbsp;</div></div>
+</div>
+
+<div class="card">
+  <h2>{{ t('callbacks') }}</h2>
+  {% if callbacks %}
+  <div class="table-wrap"><table>
+    <tr><th></th><th>{{ t('when') }}</th><th>{{ t('client') }}</th><th>{{ t('phone') }}</th><th>{{ t('reason') }}</th><th></th></tr>
+    {% for c in callbacks %}
+    <tr><td>{{ '🔴' if c.urgent }}</td><td>{{ c.when }}</td><td>{{ c.patient_name or '' }}</td>
+      <td><a href="tel:{{ c.patient_phone }}">{{ c.patient_phone }}</a></td><td>{{ c.reason }}</td>
+      <td><form method="post" action="/app/callbacks/{{ c.id }}/done"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm ghost">{{ t('done') }}</button></form></td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">{{ t('nothing') }}</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>{{ t('upcoming') }}</h2>
+  {% if bookings %}
+  <div class="table-wrap"><table>
+    <tr><th>{{ t('when') }}</th><th>{{ t('service') }}</th><th>{{ t('staff') }}</th><th>{{ t('client') }}</th><th>{{ t('phone') }}</th><th>{{ t('channel') }}</th><th>{{ t('note') }}</th><th>{{ t('code') }}</th><th></th></tr>
+    {% for b in bookings %}
+    <tr class="{{ b.status }}"><td>{{ b.when }}</td><td>{{ b.service_name }}</td><td>{{ b.staff_name }}</td><td>{{ b.patient_name }}</td>
+      <td><a href="tel:{{ b.patient_phone }}">{{ b.patient_phone }}</a></td><td><span class="pill">{{ b.channel or '' }}</span></td>
+      <td class="small">{{ b.notes or '' }}{% if b.insurance %} · {{ b.insurance }}{% endif %}</td><td class="small">{{ b.id }}</td>
+      <td>{% if b.status == 'confirmed' %}<form method="post" action="/app/bookings/{{ b.id }}/cancel" onsubmit="return confirm('{{ t('cancel_confirm') }}')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm ghost">{{ t('cancel') }}</button></form>{% else %}<span class="small muted">{{ t('cancelled') }}</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">{{ t('nothing') }}</p>{% endif %}
+</div>
+{% endblock %}

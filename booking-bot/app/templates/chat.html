@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="{{ business.languages[0] if business.languages else 'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ business.name }}</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1c2333;--muted:#6b7385;--brand:#0f766e;--brand-ink:#fff;--bot:#eef1f6;--line:#e3e7ef}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141c;--card:#171e29;--ink:#e6e9ef;--muted:#9aa3b2;--brand:#2dd4bf;--brand-ink:#04211e;--bot:#212a37;--line:#2a3442}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center}
+.app{width:100%;max-width:560px;display:flex;flex-direction:column;height:100%;padding:16px}
+.embed .app{max-width:none;padding:10px}
+header{display:flex;align-items:center;gap:12px;padding:4px 4px 12px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;flex:none}
+header h1{font-size:16px;margin:0} header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+select{margin-left:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
+#log{flex:1;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 13px;border-radius:14px;line-height:1.4;white-space:pre-wrap;font-size:15px;overflow-wrap:anywhere}
+.bot{background:var(--bot);align-self:flex-start;border-bottom-left-radius:4px}
+.me{background:var(--brand);color:var(--brand-ink);align-self:flex-end;border-bottom-right-radius:4px}
+.event{align-self:center;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:20px;padding:4px 10px}
+.typing{color:var(--muted);font-size:13px;align-self:flex-start}
+form{display:flex;gap:8px;margin-top:10px}
+input{flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
+button{padding:0 18px;border-radius:12px;border:0;background:var(--brand);color:var(--brand-ink);font-weight:600;font-size:15px;cursor:pointer}
+button:disabled{opacity:.5}
+.note{font-size:11px;color:var(--muted);text-align:center;margin:8px 0 0}
+.note a{color:var(--muted)}
+</style>
+</head>
+<body class="{{ 'embed' if embed }}">
+<div class="app">
+  <header>
+    <div class="avatar">{{ business.bot_name[:1] }}</div>
+    <div><h1>{{ business.name }}</h1><p>{{ business.bot_name }} · AI · 24/7</p></div>
+    {% if languages|length > 1 %}
+    <select id="lang" aria-label="Language">{% for code, label in languages %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
+    {% endif %}
+  </header>
+  <div id="log" aria-live="polite"></div>
+  <form id="f">
+    <input id="t" autocomplete="off" maxlength="2000">
+    <button id="b" aria-label="Send">➤</button>
+  </form>
+  <p class="note" id="note"></p>
+</div>
+<script>
+const SLUG = {{ slug|tojson }}, BOT = {{ business.bot_name|tojson }}, FIRST = {{ (languages[0][0] if languages else 'en')|tojson }};
+const TXT = {
+  es: {hello: `¡Hola! 👋 Soy ${BOT}, asistente virtual. ¿En qué puedo ayudarle?`, ph: 'Escriba su mensaje…', note: 'Está hablando con un asistente de inteligencia artificial.', err: 'Sin conexión. Inténtelo de nuevo.', end: 'Conversación terminada', booked: 'Cita', cancelled: 'anulada', cb: 'Le contactaremos'},
+  en: {hello: `Hi! 👋 I'm ${BOT}, the virtual assistant. How can I help?`, ph: 'Type your message…', note: 'You are chatting with an AI assistant.', err: 'Connection problem. Please try again.', end: 'Conversation ended', booked: 'Booking', cancelled: 'cancelled', cb: 'We will contact you'},
+  ru: {hello: `Здравствуйте! 👋 Я ${BOT}, виртуальный ассистент. Чем могу помочь?`, ph: 'Напишите сообщение…', note: 'Вы общаетесь с ИИ-ассистентом.', err: 'Нет связи. Попробуйте ещё раз.', end: 'Диалог завершён', booked: 'Запись', cancelled: 'отменена', cb: 'С вами свяжутся'},
+  ca: {hello: `Hola! 👋 Soc ${BOT}, l'assistent virtual. En què us puc ajudar?`, ph: 'Escriviu el missatge…', note: 'Parleu amb un assistent d\'intel·ligència artificial.', err: 'Sense connexió. Torneu-ho a provar.', end: 'Conversa acabada', booked: 'Cita', cancelled: 'anul·lada', cb: 'Us contactarem'},
+  de: {hello: `Hallo! 👋 Ich bin ${BOT}, die virtuelle Assistentin. Wie kann ich helfen?`, ph: 'Nachricht schreiben…', note: 'Sie chatten mit einem KI-Assistenten.', err: 'Keine Verbindung. Bitte erneut versuchen.', end: 'Gespräch beendet', booked: 'Termin', cancelled: 'storniert', cb: 'Wir melden uns'},
+  fr: {hello: `Bonjour ! 👋 Je suis ${BOT}, l'assistante virtuelle. Comment puis-je vous aider ?`, ph: 'Écrivez votre message…', note: 'Vous discutez avec un assistant IA.', err: 'Pas de connexion. Réessayez.', end: 'Conversation terminée', booked: 'Rendez-vous', cancelled: 'annulé', cb: 'Nous vous contacterons'},
+  it: {hello: `Ciao! 👋 Sono ${BOT}, l'assistente virtuale. Come posso aiutarla?`, ph: 'Scriva un messaggio…', note: 'Sta parlando con un assistente IA.', err: 'Connessione assente. Riprovi.', end: 'Conversazione terminata', booked: 'Appuntamento', cancelled: 'annullato', cb: 'La contatteremo'},
+  pt: {hello: `Olá! 👋 Sou ${BOT}, a assistente virtual. Como posso ajudar?`, ph: 'Escreva a sua mensagem…', note: 'Está a falar com um assistente de IA.', err: 'Sem ligação. Tente novamente.', end: 'Conversa terminada', booked: 'Marcação', cancelled: 'cancelada', cb: 'Vamos contactá-lo'},
+  uk: {hello: `Вітаю! 👋 Я ${BOT}, віртуальний асистент. Чим можу допомогти?`, ph: 'Напишіть повідомлення…', note: 'Ви спілкуєтеся з ІІ-асистентом.', err: 'Немає зв\'язку. Спробуйте ще раз.', end: 'Розмову завершено', booked: 'Запис', cancelled: 'скасовано', cb: 'З вами зв\'яжуться'},
+};
+const log = document.getElementById('log'), f = document.getElementById('f'), t = document.getElementById('t'), b = document.getElementById('b');
+const langSel = document.getElementById('lang');
+const lang = () => langSel ? langSel.value : FIRST;
+const L = () => TXT[lang()] || TXT.en;
+function newId(){ return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()); }
+const KEY = 'sid:' + SLUG;
+let sid;
+try { sid = sessionStorage.getItem(KEY) || newId(); sessionStorage.setItem(KEY, sid); } catch(e) { sid = newId(); }
+function add(cls, text){ const d = document.createElement('div'); d.className = cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+function applyLang(){ t.placeholder = L().ph; document.getElementById('note').textContent = L().note; document.documentElement.lang = lang(); }
+const EVENTS = {booking_created: e => `✅ ${L().booked} ${e.booking.id} · ${e.booking.start.replace('T',' ').slice(0,16)}`,
+                booking_cancelled: e => `❌ ${L().booked} ${e.booking.id} ${L().cancelled}`,
+                callback_requested: e => `📞 ${L().cb}`};
+async function send(text){
+  add('msg me', text); t.value = ''; b.disabled = true;
+  const typing = add('typing', '…');
+  try {
+    const r = await fetch(`/api/b/${encodeURIComponent(SLUG)}/chat`, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: sid, message: text, language: lang()})});
+    const data = await r.json(); typing.remove();
+    if (!r.ok) { add('msg bot', L().err); return; }
+    add('msg bot', data.reply);
+    (data.events || []).forEach(ev => EVENTS[ev.type] && add('event', EVENTS[ev.type](ev)));
+    if (data.ended) { try { sessionStorage.removeItem(KEY); } catch(e){} sid = newId(); add('event', L().end); }
+  } catch (e) { typing.remove(); add('msg bot', L().err); }
+  finally { b.disabled = false; t.focus(); }
+}
+f.addEventListener('submit', e => { e.preventDefault(); const v = t.value.trim(); if (v) send(v); });
+if (langSel) {
+  const pref = (navigator.languages || [navigator.language || '']).map(x => String(x).slice(0,2).toLowerCase()).find(x => [...langSel.options].some(o => o.value === x));
+  if (pref) langSel.value = pref;
+  langSel.addEventListener('change', () => { applyLang(); add('msg bot', L().hello); });
+}
+applyLang(); add('msg bot', L().hello);
+</script>
+</body>
+</html>

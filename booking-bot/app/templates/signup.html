@@ -1,0 +1,37 @@
+{% extends "_base.html" %}
+{% block title %}{{ t('signup') }} · CitaBot{% endblock %}
+{% block content %}
+<div class="auth card">
+  <h1>{{ t('signup_title') }}</h1>
+  <p class="muted">{{ t('signup_sub') }}</p>
+  {% if error %}<div class="banner err">{{ error }}</div>{% endif %}
+  <form method="post" action="/signup">
+    <label for="niche">{{ t('niche') }}</label>
+    <select id="niche" name="niche">
+      {% for key, n in niches.items() %}<option value="{{ key }}" {{ 'selected' if form.niche == key }}>{{ n.icon }} {{ n.label[lang] or n.label.en }}</option>{% endfor %}
+    </select>
+    <label for="business_name">{{ t('business_name') }}</label>
+    <input id="business_name" name="business_name" required maxlength="80" value="{{ form.business_name or '' }}">
+    <label for="owner_name">{{ t('owner_name') }}</label>
+    <input id="owner_name" name="owner_name" maxlength="60" value="{{ form.owner_name or '' }}">
+    <div class="grid2">
+      <div>
+        <label for="country">{{ t('country') }}</label>
+        <select id="country" name="country">
+          {% for code, c in countries.items() %}<option value="{{ code }}" {{ 'selected' if (form.country or default_country) == code }}>{{ c.name[lang] or c.name.en }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="client_langs">{{ t('client_langs') }}</label>
+        <input id="client_langs" name="client_langs" placeholder="es, en, ru" value="{{ form.client_langs or '' }}">
+      </div>
+    </div>
+    <label for="email">{{ t('email') }}</label>
+    <input id="email" name="email" type="email" required autocomplete="email" value="{{ form.email or '' }}">
+    <label for="password">{{ t('password') }}</label>
+    <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+    <p style="margin-top:18px"><button class="btn" style="width:100%">{{ t('create_account') }}</button></p>
+  </form>
+  <p class="small muted">{{ t('have_account') }} <a href="/login">{{ t('login') }}</a></p>
+</div>
+{% endblock %}

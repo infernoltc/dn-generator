@@ -1,0 +1,138 @@
+{%- macro x(key) -%}{{ L[key][lang] or L[key].en }}{%- endmacro -%}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ x('title') }}</title>
+<meta name="description" content="{{ x('desc') }}">
+{% for l in landing_langs %}<link rel="alternate" hreflang="{{ l }}" href="/?lang={{ l }}">
+{% endfor %}<style>
+:root{--bg:#fbfaf7;--ink:#14213d;--muted:#5c6577;--brand:#0f766e;--on-brand:#fff;--brand-soft:#e3f4f1;--card:#fff;--line:#e8e6df}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1420;--ink:#eef1f6;--muted:#a3abba;--brand:#2dd4bf;--on-brand:#04211e;--brand-soft:#123331;--card:#161e2c;--line:#263043}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+nav{display:flex;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;color:var(--ink);text-decoration:none}.logo span{color:var(--brand)}
+.spacer{flex:1}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.langs a{color:var(--muted);font:600 13px system-ui,sans-serif;padding:7px 10px;text-decoration:none}
+.langs a.on{background:var(--brand);color:var(--on-brand)}
+.btn{display:inline-block;background:var(--brand);color:var(--on-brand);padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:8px 14px;font-size:14px}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:32px 0 56px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
+.lead{font-size:18px;color:var(--muted);margin:0 0 20px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.trial{font-size:14px;color:var(--muted);margin-top:12px}
+.phone{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 10px 30px #0000000f}
+.bubble{padding:10px 13px;border-radius:14px;margin:8px 0;max-width:88%;font-size:14px}
+.b{background:var(--brand-soft)}.u{background:var(--brand);color:var(--on-brand);margin-left:auto}
+.tag{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+section{padding:48px 0;border-top:1px solid var(--line)}
+h2{font-size:28px;margin:0 0 12px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
+.niches{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.niche{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:800;margin-bottom:10px}
+.price .card.hl{border:2px solid var(--brand)}
+.amount{font-size:32px;font-weight:800;margin:6px 0}.amount small{font-size:15px;color:var(--muted);font-weight:600}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+details p{margin:10px 0 0;color:var(--muted)}summary{font-weight:700;cursor:pointer}
+.final{text-align:center}
+footer{padding:32px 0;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:820px){.hero,.grid{grid-template-columns:1fr}.hero{padding-top:12px}}
+@media (max-width:440px){nav .btn.ghost{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <a class="logo" href="/">Cita<span>Bot</span></a>
+  <div class="spacer"></div>
+  <div class="langs" role="group" aria-label="Language">{% for l in landing_langs %}<a href="/?lang={{ l }}" lang="{{ l }}" class="{{ 'on' if l == lang }}" aria-current="{{ 'true' if l == lang else 'false' }}">{{ l|upper }}</a>{% endfor %}</div>
+  {% if logged_in %}<a class="btn sm" href="/app">{{ x('nav_app') }}</a>{% else %}<a class="btn ghost sm" href="/login">{{ x('nav_login') }}</a>{% endif %}
+</nav>
+
+<div class="hero">
+  <div>
+    <h1>{{ x('h1') }}</h1>
+    <p class="lead">{{ x('lead') }}</p>
+    <div class="cta"><a class="btn" href="/signup">{{ x('cta') }}</a><a class="btn ghost" href="/b/demo" target="_blank" rel="noopener">💬 {{ x('cta_demo') }}</a></div>
+    <p class="trial">{{ x('trial') }}</p>
+  </div>
+  <div class="phone">
+    <div class="bubble u">{{ x('chat1') }}</div>
+    <div class="bubble b">{{ x('chat2') }}</div>
+    <div class="bubble u">{{ x('chat3') }}</div>
+    <div class="bubble b">{{ x('chat4') }}</div>
+    <div class="tag">{{ x('chat_tag') }}</div>
+  </div>
+</div>
+
+<section>
+  <h2>{{ x('pain_t') }}</h2>
+  <div class="grid" style="margin-top:20px">
+    <div class="card"><h3>✋ {{ x('pain1_t') }}</h3><p>{{ x('pain1') }}</p></div>
+    <div class="card"><h3>🌙 {{ x('pain2_t') }}</h3><p>{{ x('pain2') }}</p></div>
+    <div class="card"><h3>🌍 {{ x('pain3_t') }}</h3><p>{{ x('pain3') }}</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>{{ x('niches_t') }}</h2>
+  <p class="sub">{{ x('niches_d') }}</p>
+  <div class="niches">{% for key, n in niches.items() %}<div class="niche">{{ n.icon }} {{ n.label.get(lang) or (n.label.es if lang == 'ca' else n.label.en) }}</div>{% endfor %}</div>
+</section>
+
+<section>
+  <h2>{{ x('how_t') }}</h2>
+  <div class="grid" style="margin-top:20px">
+    <div class="card"><div class="num">1</div><h3>{{ x('how1_t') }}</h3><p>{{ x('how1') }}</p></div>
+    <div class="card"><div class="num">2</div><h3>{{ x('how2_t') }}</h3><p>{{ x('how2') }}</p></div>
+    <div class="card"><div class="num">3</div><h3>{{ x('how3_t') }}</h3><p>{{ x('how3') }}</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>{{ x('feat_t') }}</h2>
+  <div class="grid" style="margin-top:20px">
+    <div class="card"><h3>📅 {{ x('f1_t') }}</h3><p>{{ x('f1') }}</p></div>
+    <div class="card"><h3>🔁 {{ x('f2_t') }}</h3><p>{{ x('f2') }}</p></div>
+    <div class="card"><h3>🗣️ {{ x('f3_t') }}</h3><p>{{ x('f3') }}</p></div>
+    <div class="card"><h3>🔔 {{ x('f4_t') }}</h3><p>{{ x('f4') }}</p></div>
+    <div class="card"><h3>🙋 {{ x('f5_t') }}</h3><p>{{ x('f5') }}</p></div>
+    <div class="card"><h3>🔒 {{ x('f6_t') }}</h3><p>{{ x('f6') }}</p></div>
+  </div>
+</section>
+
+<section class="price">
+  <h2>{{ x('price_t') }}</h2>
+  <div class="grid" style="margin-top:20px">
+    <div class="card"><h3>{{ x('p1_t') }}</h3><div class="amount">€29<small>{{ x('per_month') }}</small></div><p>{{ x('p1') }}</p></div>
+    <div class="card hl"><h3>{{ x('p2_t') }}</h3><div class="amount">€79<small>{{ x('per_month') }}</small></div><p>{{ x('p2') }}</p></div>
+    <div class="card"><h3>{{ x('p3_t') }}</h3><div class="amount">€199<small>{{ x('per_month') }}</small></div><p>{{ x('p3') }}</p></div>
+  </div>
+  <p class="sub" style="margin-top:12px;font-size:13px">{{ x('price_note') }}</p>
+</section>
+
+<section>
+  <h2>{{ x('faq_t') }}</h2>
+  {% for i in range(1, 5) %}<details><summary>{{ x('q' ~ i) }}</summary><p>{{ x('a' ~ i) }}</p></details>{% endfor %}
+</section>
+
+<section class="final">
+  <h2>{{ x('final_t') }}</h2>
+  <p class="sub">{{ x('trial') }}</p>
+  <a class="btn" href="/signup">{{ x('cta') }}</a>
+</section>
+
+<footer>{{ x('footer') }}</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{% extends "_base.html" %}
+{% block title %}{{ t('nav_channels') }} · CitaBot{% endblock %}
+{% block content %}
+<h1>{{ t('nav_channels') }}</h1>
+{% if error == 'tg' %}<div class="banner err">{{ t('ch_tg_err') }}</div>{% elif error == 'base' %}<div class="banner err">{{ t('ch_no_base') }}</div>{% endif %}
+
+<div class="card">
+  <h2>🌐 {{ t('ch_web') }}</h2>
+  <p class="muted small">{{ t('ch_web_d') }}</p>
+  <div class="row"><code style="flex:1" id="link">{{ chat_url }}</code>
+    <button class="btn sm ghost" onclick="navigator.clipboard.writeText(document.getElementById('link').textContent)">{{ t('copy') }}</button>
+    <a class="btn sm" href="{{ chat_url }}" target="_blank" rel="noopener">{{ t('open_chat') }} ↗</a></div>
+</div>
+
+<div class="card">
+  <h2>🧩 {{ t('ch_widget') }}</h2>
+  <p class="muted small">{{ t('ch_widget_d') }}</p>
+  <code id="snippet">&lt;script src="{{ base }}/widget.js?b={{ tenant.slug }}" async&gt;&lt;/script&gt;</code>
+  <p><button class="btn sm ghost" onclick="navigator.clipboard.writeText(document.getElementById('snippet').textContent)">{{ t('copy') }}</button></p>
+</div>
+
+<div class="card">
+  <h2>✈️ {{ t('ch_tg') }}</h2>
+  {% if tenant.telegram_username %}
+    <p><span class="pill">✓ {{ t('ch_connected') }}</span> <a href="https://t.me/{{ tenant.telegram_username }}" target="_blank" rel="noopener">@{{ tenant.telegram_username }}</a></p>
+    <form method="post" action="/app/channels/telegram/disconnect"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm ghost">{{ t('ch_disconnect') }}</button></form>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <h3>🔔 {{ t('ch_notify') }}</h3>
+    {% if tenant.owner_tg_chat_id %}<p><span class="pill">✓ {{ t('ch_notify_on') }}</span></p>
+    {% else %}
+      <p class="muted small">{{ t('ch_notify_d') }}</p>
+      <a class="btn sm" href="https://t.me/{{ tenant.telegram_username }}?start=owner_{{ tenant.owner_link_code }}" target="_blank" rel="noopener">t.me/{{ tenant.telegram_username }} ↗</a>
+    {% endif %}
+  {% else %}
+    <p class="muted small">{{ t('ch_tg_d') }}</p>
+    {% if not has_base %}<div class="banner warn">{{ t('ch_no_base') }}</div>{% endif %}
+    <form method="post" action="/app/channels/telegram" class="row">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="token" placeholder="{{ t('ch_tg_token') }}: 123456789:AA…" required style="flex:1;min-width:220px" autocomplete="off">
+      <button class="btn">{{ t('ch_connect') }}</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>📱 {{ t('ch_wa') }}</h2>
+  <p class="muted small">{{ t('ch_wa_d') }}</p>
+  <p class="small">{{ t('ch_wa_status', wa=(tenant.wa_phone_number_id and '✓') or t('not_connected'), voice=tenant.voice_number or t('not_connected')) }}</p>
+</div>
+{% endblock %}

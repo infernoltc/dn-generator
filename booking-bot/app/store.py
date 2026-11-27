@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import secrets
 import sqlite3
-import threading
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 UTC = timezone.utc
 from pathlib import Path
 
-from .config import BASE_DIR, WEEKDAYS, Clinic
+from .config import WEEKDAYS, Clinic
+from .db import Database
 
 
 class BookingError(Exception):
@@ -40,38 +40,6 @@ class Slot:
         }
 
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS bookings (
-    id TEXT PRIMARY KEY,
-    clinic_id TEXT NOT NULL,
-    service_id TEXT NOT NULL,
-    staff_id TEXT NOT NULL,
-    start TEXT NOT NULL,
-    end TEXT NOT NULL,
-    patient_name TEXT NOT NULL,
-    patient_phone TEXT NOT NULL,
-    insurance TEXT,
-    language TEXT,
-    channel TEXT,
-    notes TEXT,
-    status TEXT NOT NULL DEFAULT 'confirmed',
-    created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_bookings_staff ON bookings(staff_id, start);
-CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings(patient_phone);
-CREATE TABLE IF NOT EXISTS callbacks (
-    id TEXT PRIMARY KEY,
-    clinic_id TEXT NOT NULL,
-    patient_name TEXT,
-    patient_phone TEXT NOT NULL,
-    reason TEXT NOT NULL,
-    urgent INTEGER NOT NULL DEFAULT 0,
-    language TEXT,
-    channel TEXT,
-    status TEXT NOT NULL DEFAULT 'open',
-    created_at TEXT NOT NULL
-);
-"""
 
 
 def normalize_phone(phone: str) -> str:
@@ -88,18 +56,13 @@ def normalize_phone(phone: str) -> str:
 
 
 class Store:
-    def __init__(self, clinic: Clinic, db_path: str | Path = ":memory:"):
+    def __init__(self, clinic: Clinic, db: Database | str | Path = ":memory:"):
+        """Расписание одного бизнеса. Все запросы ограничены его id (clinic.id)."""
         self.clinic = clinic
-        if db_path != ":memory:":
-            db_path = Path(db_path)
-            if not db_path.is_absolute():
-                db_path = BASE_DIR / db_path
-            db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(str(db_path), check_same_thread=False)
-        self._db.row_factory = sqlite3.Row
-        self._lock = threading.Lock()
-        with self._lock:
-            self._db.executescript(SCHEMA)
+        self.db = db if isinstance(db, Database) else Database(db)
+        self._db = self.db.conn
+        self._lock = self.db.lock
+        self.cid = clinic.id
 
     # ------------------------------------------------------------------ time
     def now(self) -> datetime:
@@ -119,8 +82,9 @@ class Store:
         day_start = datetime.combine(day, datetime.min.time(), self.clinic.tz)
         day_end = day_start + timedelta(days=1)
         rows = self._db.execute(
-            "SELECT start, end FROM bookings WHERE staff_id=? AND status='confirmed' AND start < ? AND end > ?",
-            (staff_id, _utc(day_end), _utc(day_start)),
+            "SELECT start, end FROM bookings WHERE clinic_id=? AND staff_id=? AND status='confirmed'"
+            " AND start < ? AND end > ?",
+            (self.cid, staff_id, _utc(day_end), _utc(day_start)),
         ).fetchall()
         return [(datetime.fromisoformat(r["start"]), datetime.fromisoformat(r["end"])) for r in rows]
 
@@ -228,8 +192,8 @@ class Store:
                 "INSERT INTO bookings (id, clinic_id, service_id, staff_id, start, end, patient_name, patient_phone,"
                 " insurance, language, channel, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
-                    booking_id, self.clinic.id, service_id, staff_id, _utc(start_dt), _utc(end_dt),
-                    patient_name.strip(), phone, insurance, language, channel, notes, self.now().isoformat(),
+                    booking_id, self.cid, service_id, staff_id, _utc(start_dt), _utc(end_dt),
+                    patient_name.strip(), phone, insurance, language, channel, notes, _utc(self.now()),
                 ),
             )
             self._db.commit()
@@ -257,15 +221,20 @@ class Store:
         return d
 
     def get_booking(self, booking_id: str) -> dict:
-        r = self._db.execute("SELECT * FROM bookings WHERE id=?", (booking_id.strip().upper(),)).fetchone()
+        r = self._db.execute("SELECT * FROM bookings WHERE clinic_id=? AND id=?",
+                             (self.cid, booking_id.strip().upper())).fetchone()
         if not r:
             raise BookingError(f"No existe la cita {booking_id}")
         return self._row_to_dict(r)
 
-    def find_bookings(self, patient_phone: str, include_past: bool = False) -> list[dict]:
+    def find_bookings(self, patient_phone: str, include_past: bool = False,
+                      booking_code: str | None = None) -> list[dict]:
         phone = normalize_phone(patient_phone)
-        q = "SELECT * FROM bookings WHERE patient_phone=? AND status='confirmed'"
-        args: list = [phone]
+        q = "SELECT * FROM bookings WHERE clinic_id=? AND patient_phone=? AND status='confirmed'"
+        args: list = [self.cid, phone]
+        if booking_code:
+            q += " AND id=?"
+            args.append(booking_code.strip().upper())
         if not include_past:
             q += " AND start >= ?"
             args.append(_utc(self.now()))
@@ -279,7 +248,8 @@ class Store:
         if booking["status"] != "confirmed":
             raise BookingError("La cita ya estaba cancelada.")
         with self._lock:
-            self._db.execute("UPDATE bookings SET status='cancelled' WHERE id=?", (booking["id"],))
+            self._db.execute("UPDATE bookings SET status='cancelled' WHERE clinic_id=? AND id=?",
+                             (self.cid, booking["id"]))
             self._db.commit()
         booking["status"] = "cancelled"
         return booking
@@ -288,9 +258,26 @@ class Store:
         day = date.fromisoformat(date_from) if date_from else self.now().date()
         since = _utc(datetime.combine(day, datetime.min.time(), self.clinic.tz))
         rows = self._db.execute(
-            "SELECT * FROM bookings WHERE start >= ? ORDER BY start LIMIT ?", (since, limit)
+            "SELECT * FROM bookings WHERE clinic_id=? AND start >= ? ORDER BY start LIMIT ?", (self.cid, since, limit)
         ).fetchall()
         return [self._row_to_dict(r) for r in rows]
+
+    def owner_cancel(self, booking_id: str) -> None:
+        """Отмена из кабинета владельца (без проверки телефона)."""
+        with self._lock:
+            self._db.execute("UPDATE bookings SET status='cancelled' WHERE clinic_id=? AND id=?",
+                             (self.cid, booking_id))
+            self._db.commit()
+
+    def stats(self, days: int = 30) -> dict:
+        since = _utc(self.now() - timedelta(days=days))
+        r = self._db.execute(
+            "SELECT COUNT(*) AS total, SUM(channel='voice') AS voice, SUM(channel='whatsapp') AS whatsapp,"
+            " SUM(channel='telegram') AS telegram, SUM(channel='web') AS web,"
+            " SUM(status='cancelled') AS cancelled FROM bookings WHERE clinic_id=? AND created_at >= ?",
+            (self.cid, since),
+        ).fetchone()
+        return {k: (r[k] or 0) for k in r.keys()}
 
     # ----------------------------------------------------------- callbacks
     def create_callback(
@@ -310,20 +297,21 @@ class Store:
             self._db.execute(
                 "INSERT INTO callbacks (id, clinic_id, patient_name, patient_phone, reason, urgent, language, channel,"
                 " created_at) VALUES (?,?,?,?,?,?,?,?,?)",
-                (cb_id, self.clinic.id, patient_name, phone, reason, int(urgent), language, channel, self.now().isoformat()),
+                (cb_id, self.cid, patient_name, phone, reason, int(urgent), language, channel, _utc(self.now())),
             )
             self._db.commit()
-        return {"id": cb_id, "patient_phone": phone, "urgent": urgent, "status": "open"}
+        return {"id": cb_id, "patient_phone": phone, "patient_name": patient_name, "reason": reason,
+                "urgent": urgent, "status": "open"}
 
     def list_callbacks(self, status: str = "open") -> list[dict]:
         rows = self._db.execute(
-            "SELECT * FROM callbacks WHERE status=? ORDER BY urgent DESC, created_at", (status,)
+            "SELECT * FROM callbacks WHERE clinic_id=? AND status=? ORDER BY urgent DESC, created_at", (self.cid, status)
         ).fetchall()
         return [dict(r) for r in rows]
 
     def close_callback(self, cb_id: str) -> None:
         with self._lock:
-            self._db.execute("UPDATE callbacks SET status='done' WHERE id=?", (cb_id,))
+            self._db.execute("UPDATE callbacks SET status='done' WHERE clinic_id=? AND id=?", (self.cid, cb_id))
             self._db.commit()
 
 
