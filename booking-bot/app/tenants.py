@@ -8,6 +8,7 @@ import json
 import re
 import secrets
 import time
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -33,6 +34,9 @@ def now_utc() -> datetime:
 
 def slugify(text: str) -> str:
     text = "".join(_TRANSLIT.get(ch, ch) for ch in text.lower())
+    # á→a, ñ→n, ç→c, ü→u, ł→l: убираем диакритику, чтобы «Salón Rosa» стал salon-rosa
+    text = unicodedata.normalize("NFKD", text.replace("ł", "l").replace("ß", "ss"))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
     text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
     return text[:40] or "business"
 
@@ -110,6 +114,7 @@ class Tenant:
     wa_phone_number_id: str | None
     created_at: str
     updated_at: str
+    source: str | None = None
 
     def business(self) -> Business:
         return business_from_dict(self.config, business_id=self.id)
@@ -187,7 +192,8 @@ class TenantRepo:
         return self.get(tenant_id)
 
     def signup(self, email: str, password: str, business_name: str, niche: str, country: str,
-               client_languages: list[str] | None, owner_name: str = "", ui_lang: str = "ru") -> tuple[Tenant, str]:
+               client_languages: list[str] | None, owner_name: str = "", ui_lang: str = "ru",
+               source: str | None = None) -> tuple[Tenant, str]:
         email = email.strip().lower()
         if not EMAIL_RE.match(email):
             raise SignupError("email")
@@ -201,6 +207,8 @@ class TenantRepo:
             raise SignupError("exists")
         tenant = self.create(build_config(niche, country, business_name, client_languages, owner_name, ui_lang),
                              niche, ui_lang)
+        if source:
+            self.db.execute("UPDATE tenants SET source=? WHERE id=?", (source[:500], tenant.id))
         user_id = "u_" + secrets.token_hex(6)
         self.db.execute("INSERT INTO users (id, email, password_hash, tenant_id, created_at) VALUES (?,?,?,?,?)",
                         (user_id, email, hash_password(password), tenant.id, now_utc().isoformat()))
@@ -275,7 +283,7 @@ class TenantRepo:
         since = (now_utc().date() - timedelta(days=30)).isoformat()
         since_ts = (now_utc() - timedelta(days=30)).isoformat()
         sql = """
-            SELECT t.id, t.slug, t.niche, t.plan, t.trial_ends_at, t.created_at, t.telegram_username,
+            SELECT t.id, t.slug, t.niche, t.plan, t.trial_ends_at, t.created_at, t.telegram_username, t.source,
                    t.voice_number, t.wa_phone_number_id, json_extract(t.config, '$.name') AS name,
                    json_extract(t.config, '$.country') AS country,
                    u.email, u.email_verified_at, u.last_login_at,
@@ -285,9 +293,10 @@ class TenantRepo:
             WHERE 1=1"""
         args: list = [since, since_ts]
         if query:
-            sql += " AND (t.slug LIKE ? OR u.email LIKE ? OR json_extract(t.config, '$.name') LIKE ? OR t.id = ?)"
+            sql += (" AND (t.slug LIKE ? OR u.email LIKE ? OR json_extract(t.config, '$.name') LIKE ? OR t.id = ?"
+                    " OR t.source LIKE ?)")
             q = f"%{query.strip()}%"
-            args += [q, q, q, query.strip()]
+            args += [q, q, q, query.strip(), q]
         if plan:
             sql += " AND t.plan = ?"
             args.append(plan)

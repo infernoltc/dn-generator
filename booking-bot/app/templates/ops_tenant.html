@@ -17,6 +17,7 @@
     <div>{{ t('ops_created') }}: {{ target.created_at[:10] }}</div>
     <div>Telegram: {{ ('@' ~ target.telegram_username) if target.telegram_username else t('not_connected') }}{% if target.owner_tg_chat_id %} · 🔔{% endif %}</div>
     <div>Stripe: {{ target.stripe_customer_id or '—' }}</div>
+    <div>📣 {{ target.source or '—' }}</div>
   </div>
 </div>
 

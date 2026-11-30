@@ -1,0 +1,69 @@
+"""Рекламные лендинги, запоминание источника, Google Ads только после согласия на cookie."""
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.ad_landings import LANDINGS
+from app.config import Settings
+from app.db import Database
+from app.mailer import Mailer
+from app.server import create_app
+from conftest import FakeClient
+from test_platform import env, signup  # noqa: F401
+
+
+def make(ads_id=""):
+    settings = Settings(secret_key="t", public_base_url="https://bot.example", insecure_cookies="1",
+                        google_ads_id=ads_id, google_ads_conversion_label="CONV123" if ads_id else "")
+    app = create_app(settings=settings, db=Database(":memory:"), client=FakeClient(), mailer=Mailer(host=""))
+    return app, TestClient(app, follow_redirects=False)
+
+
+@pytest.mark.parametrize("slug", list(LANDINGS))
+def test_every_landing_renders(env, slug):
+    page = LANDINGS[slug]
+    r = env["http"].get(f"/l/{slug}")
+    assert r.status_code == 200
+    assert f'<html lang="{page["lang"]}">' in r.text
+    assert page["h1"].replace("'", "&#39;") in r.text or page["h1"] in r.text
+    assert f'/signup?niche={page["niche"]}' in r.text
+    assert "€29" in r.text  # цены берутся из тарифов платформы, одно место для правки
+    assert "googletagmanager" not in r.text  # тег рекламы не настроен — ничего не грузим
+
+
+def test_unknown_landing_404(env):
+    assert env["http"].get("/l/nope").status_code == 404
+
+
+def test_signup_prefills_niche_from_landing(env):
+    r = env["http"].get("/signup?niche=barber&lang=es")
+    assert re.search(r'<option value="barber"\s+selected', r.text)
+
+
+def test_ad_source_saved_on_signup_and_visible_to_operator(env):
+    http, repo = env["http"], env["repo"]
+    http.get("/l/peluquerias?utm_source=google&utm_campaign=es-peluquerias&utm_term=chatbot+peluqueria&gclid=abc123")
+    signup(http, email="salon@example.com", name="Salón Rosa", niche="hair")
+    tenant = repo.by_slug("salon-rosa")
+    assert "utm_source=google" in tenant.source and "gclid=abc123" in tenant.source
+    assert "page=/l/peluquerias" in tenant.source
+    assert repo.list_for_ops("es-peluquerias")[0]["name"] == "Salón Rosa"
+
+
+def test_google_ads_tag_waits_for_consent():
+    _, http = make(ads_id="AW-111")
+    page = http.get("/l/clinicas-dentales").text
+    assert 'id="cb-consent"' in page and "Aceptar" in page and "Rechazar" in page
+    assert "'consent', 'default'" in page and "ad_storage: 'denied'" in page
+    # сам скрипт Google не вставлен в HTML: он подгружается только после «Принять»
+    assert '<script async src="https://www.googletagmanager.com' not in page
+
+
+def test_conversion_fires_only_on_welcome_page():
+    _, http = make(ads_id="AW-111")
+    signup(http, email="x@example.com", name="Biz X", niche="other")
+    welcome = http.get("/app/settings?welcome=1").text
+    later = http.get("/app/settings").text
+    assert 'FIRE = true' in welcome and '"CONV123"' in welcome
+    assert 'FIRE = false' in later

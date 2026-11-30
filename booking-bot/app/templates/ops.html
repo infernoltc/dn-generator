@@ -25,7 +25,7 @@
         <th>{{ t('bookings_made') }} 30d</th><th>{{ t('messages') }} 30d</th><th>{{ t('nav_channels') }}</th><th>{{ t('ops_created') }}</th></tr>
     {% for r in rows %}
     <tr>
-      <td><a href="/ops/t/{{ r.id }}"><b>{{ r.name }}</b></a><br><span class="small muted">/b/{{ r.slug }}{% if r.country %} · {{ r.country }}{% endif %}</span></td>
+      <td><a href="/ops/t/{{ r.id }}"><b>{{ r.name }}</b></a><br><span class="small muted">/b/{{ r.slug }}{% if r.country %} · {{ r.country }}{% endif %}</span>{% if r.source %}<br><span class="small muted">📣 {{ r.source }}</span>{% endif %}</td>
       <td class="small">{{ r.email or '—' }}{% if r.email and not r.email_verified_at %} <span title="{{ t('ops_not_verified') }}">⚠️</span>{% endif %}</td>
       <td class="small">{{ r.niche }}</td>
       <td><span class="pill">{{ r.plan }}</span>{% if r.plan == 'trial' and r.trial_ends_at %}<br><span class="small muted">→ {{ r.trial_ends_at[:10] }}</span>{% endif %}</td>

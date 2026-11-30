@@ -25,6 +25,7 @@ from .channels import telegram, voice, whatsapp
 from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
 from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
+from .ad_landings import LANDINGS, landing_context
 from .landing_texts import LANDING
 from .mailer import Mailer, render_email
 from .niches import COUNTRIES, NICHES
@@ -113,6 +114,34 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
 
     app = FastAPI(title="CitaBot", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
+
+    SOURCE_COOKIE = "cb_src"
+    SOURCE_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid")
+
+    @app.middleware("http")
+    async def remember_source(request: Request, call_next):
+        """Запоминаем, с какой рекламы пришёл человек (utm-метки, gclid), чтобы записать это в бизнес при регистрации."""
+        response = await call_next(request)
+        q = request.query_params
+        if request.method == "GET" and any(k in q for k in SOURCE_KEYS):
+            data = {k: q[k][:120] for k in SOURCE_KEYS if q.get(k)}
+            data["page"] = request.url.path[:80]
+            response.set_cookie(SOURCE_COOKIE, json.dumps(data, separators=(",", ":")), max_age=90 * 24 * 3600,
+                                httponly=True, samesite="lax", secure=secure_cookies)
+        return response
+
+    def source_from(request: Request) -> str | None:
+        raw = request.cookies.get(SOURCE_COOKIE)
+        if raw:
+            try:
+                data = json.loads(raw)
+                return " ".join(f"{k}={str(v)[:120]}" for k, v in data.items() if k in SOURCE_KEYS + ("page",))[:500]
+            except (ValueError, AttributeError):
+                return None
+        ref = request.headers.get("referer", "")
+        if "/l/" in ref:
+            return "page=" + urlparse(ref).path[:80]
+        return None
     app.state.repo, app.state.db, app.state.sessions, app.state.runtime = repo, db, sessions, runtime
     app.state.mailer = mailer
 
@@ -156,7 +185,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
 
     def render(request: Request, name: str, ctx: dict, lang: str, status: int = 200) -> HTMLResponse:
         base = {"request": request, "lang": lang, "t": lambda k, **kw: t(k, lang, **kw), "ui_langs": UI_LANGS,
-                "lang_labels": LANG_LABELS}
+                "lang_labels": LANG_LABELS, "ads_id": settings.google_ads_id,
+                "conversion_label": settings.google_ads_conversion_label, "fire_conversion": False}
         resp = templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status)
         if request.query_params.get("lang") in UI_LANGS + LANDING_LANGS:
             resp.set_cookie("lang", request.query_params["lang"], max_age=365 * 24 * 3600, samesite="lax")
@@ -251,12 +281,25 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         return render(request, "landing.html", {"L": LANDING, "landing_langs": LANDING_LANGS, "niches": NICHES,
                                                  "logged_in": current(request) is not None}, lang)
 
+    @app.get("/l/{slug}", response_class=HTMLResponse)
+    def ad_landing(slug: str, request: Request):
+        ctx = landing_context(slug)
+        if not ctx:
+            raise HTTPException(404, "not found")
+        signup_url = f"/signup?niche={ctx['niche']}&lang={ctx['lang'] if ctx['lang'] in UI_LANGS else 'en'}"
+        return templates.TemplateResponse(request, "ad_landing.html", {
+            **ctx, "request": request, "base": base_url(request), "signup_url": signup_url,
+            "plans_prices": billing.PLANS, "demo_link": ctx.get("demo_link"),
+            "ads_id": settings.google_ads_id, "conversion_label": "", "fire_conversion": False})
+
     # -------------------------------------------------------------- auth
     @app.get("/signup", response_class=HTMLResponse)
     def signup_page(request: Request):
         lang = ui_lang(request)
         accept = pick_lang([request.headers.get("accept-language")], list(COUNTRIES), "ES")
-        return render(request, "signup.html", {"niches": NICHES, "countries": COUNTRIES, "error": None, "form": {},
+        niche = request.query_params.get("niche")
+        form = {"niche": niche} if niche in NICHES else {}
+        return render(request, "signup.html", {"niches": NICHES, "countries": COUNTRIES, "error": None, "form": form,
                                                 "default_country": "ES" if accept not in COUNTRIES else accept}, lang)
 
     @app.post("/signup", response_class=HTMLResponse)
@@ -271,7 +314,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
             return render(request, "signup.html", {**ctx, "error": t("err_rate", lang)}, lang, 429)
         langs = [x.strip().lower()[:2] for x in client_langs.replace(";", ",").split(",") if x.strip()]
         try:
-            tenant, user_id = repo.signup(email, password, business_name, niche, country, langs, owner_name, lang)
+            tenant, user_id = repo.signup(email, password, business_name, niche, country, langs, owner_name, lang,
+                                          source=source_from(request))
         except SignupError as e:
             return render(request, "signup.html", {**ctx, "error": t(f"err_{e}", lang)}, lang, 400)
         log.info("signup tenant=%s niche=%s country=%s", tenant.id, niche, country)
@@ -407,6 +451,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         lang = ui_lang(request, tenant)
         return render(request, "settings.html", {**app_ctx(request, user, tenant), "weekdays": WEEKDAYS,
                                                   "welcome": request.query_params.get("welcome") == "1",
+                                                  "fire_conversion": request.query_params.get("welcome") == "1",
                                                   "config_json": json.dumps(tenant.config, ensure_ascii=False)}, lang)
 
     @app.post("/api/app/config")

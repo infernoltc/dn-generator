@@ -113,6 +113,7 @@ class Database:
     MIGRATIONS = {
         "users": {"email_verified_at": "TEXT", "session_version": "INTEGER NOT NULL DEFAULT 0",
                   "last_login_at": "TEXT"},
+        "tenants": {"source": "TEXT"},  # откуда пришёл бизнес: utm-метки, gclid, рекламный лендинг
     }
 
     def _migrate(self) -> None:

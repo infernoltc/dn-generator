@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{ title }}</title>
+<meta name="description" content="{{ desc }}">
+<link rel="canonical" href="{{ base }}/l/{{ slug }}">
+<meta property="og:title" content="{{ title }}"><meta property="og:description" content="{{ desc }}">
+<style>
+/* Рекламная страница: без меню, одна цель — регистрация. Тёплый светлый фон, бирюзовый акцент бренда. */
+:root{--bg:#f7f6f2;--surface:#ffffff;--ink:#16211f;--muted:#5b6865;--brand:#0e7c6b;--on-brand:#fff;--soft:#e0f0ec;--line:#e4e2da;
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1413;--surface:#161f1d;--ink:#e9efed;--muted:#9fb0ac;--brand:#38c9ad;--on-brand:#04201b;--soft:#13342e;--line:#26332f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+.wrap{max-width:1060px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.015em;text-wrap:balance;margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;padding-block:16px}
+.logo{font:700 20px var(--display);color:var(--ink);text-decoration:none}.logo b{color:var(--brand)}
+.btn{display:inline-block;background:var(--brand);color:var(--on-brand);padding:14px 22px;border-radius:12px;font-weight:700;text-decoration:none;font-size:16px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:9px 14px;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-block:24px 48px}
+.eyebrow{display:inline-block;background:var(--soft);color:var(--ink);border-radius:20px;padding:4px 12px;font-size:13px;font-weight:600;margin-bottom:14px}
+.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.06;margin-bottom:16px}
+.lead{font-size:18px;color:var(--muted);margin:0 0 22px;max-width:58ch}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 14px 40px #0000000d}
+.bubble{padding:10px 13px;border-radius:14px;margin:8px 0;max-width:88%;font-size:14.5px;overflow-wrap:anywhere}
+.b{background:var(--soft);border-bottom-left-radius:4px}.u{background:var(--brand);color:var(--on-brand);margin-left:auto;border-bottom-right-radius:4px}
+.tag{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
+section{padding-block:44px;border-top:1px solid var(--line)}
+h2{font-size:clamp(24px,3.4vw,30px);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{font-size:17px;margin-bottom:6px}.card p{margin:0;color:var(--muted);font-size:15px}
+.step{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--brand);font-weight:800;margin-bottom:10px}
+.amount{font:700 32px var(--display);margin:6px 0;font-variant-numeric:tabular-nums}.amount small{font:600 15px var(--body);color:var(--muted)}
+.hl{border:2px solid var(--brand)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+details p{margin:10px 0 0;color:var(--muted)}summary{font-weight:700;cursor:pointer}
+.final{text-align:center}
+footer{padding-block:28px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+.sticky{display:none}
+@media (max-width:820px){.hero,.grid,.grid4{grid-template-columns:1fr}.hero{padding-top:8px}
+  .sticky{display:block;position:fixed;left:0;right:0;bottom:0;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line);z-index:5}
+  .sticky .btn{display:block;text-align:center}body{padding-bottom:76px}.top .btn{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/l/{{ slug }}">Cita<b>Bot</b></a><a class="btn sm ghost" href="{{ signup_url }}">{{ cta }}</a></div>
+
+  <div class="hero">
+    <div>
+      <span class="eyebrow">{{ eyebrow }}</span>
+      <h1>{{ h1 }}</h1>
+      <p class="lead">{{ lead }}</p>
+      <div class="cta"><a class="btn" href="{{ signup_url }}">{{ cta }}</a>{% if demo_link %}<a class="btn ghost" href="{{ demo_link }}" target="_blank" rel="noopener">💬 {{ demo }}</a>{% endif %}</div>
+      <p class="note">{{ cta_note }}</p>
+    </div>
+    <div class="phone" aria-label="Chat">
+      {% for who, text in chat %}<div class="bubble {{ who }}">{{ text }}</div>{% endfor %}
+      <div class="tag">{{ chat_tag }}</div>
+    </div>
+  </div>
+
+  <section><div class="grid">{% for t, d in pains %}<div class="card"><h3>{{ t }}</h3><p>{{ d }}</p></div>{% endfor %}</div></section>
+
+  <section>
+    <h2>{{ how_t }}</h2>
+    <div class="grid">{% for t, d in how %}<div class="card"><div class="step">{{ loop.index }}</div><h3>{{ t }}</h3><p>{{ d }}</p></div>{% endfor %}</div>
+  </section>
+
+  <section>
+    <h2>{{ feat_t }}</h2>
+    <div class="grid4">{% for t, d in features %}<div class="card"><h3>{{ t }}</h3><p>{{ d }}</p></div>{% endfor %}</div>
+  </section>
+
+  <section>
+    <h2>{{ price_t }}</h2>
+    <div class="grid">{% for key, p in plans_prices.items() %}
+      <div class="card {{ 'hl' if key == 'pro' }}"><h3>{{ plans[key][0] }}</h3><div class="amount">€{{ p.price_eur }}<small>{{ per_month }}</small></div><p>{{ plans[key][1] }}</p></div>
+    {% endfor %}</div>
+    <p class="note">{{ price_note }}</p>
+  </section>
+
+  <section>
+    <h2>{{ faq_t }}</h2>
+    {% for q, a in faq_all %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}
+  </section>
+
+  <section class="final">
+    <h2>{{ final_t }}</h2>
+    <p class="note" style="margin-bottom:18px">{{ cta_note }}</p>
+    <a class="btn" href="{{ signup_url }}">{{ cta }}</a>
+  </section>
+  <footer>{{ footer }}</footer>
+</div>
+<div class="sticky"><a class="btn" href="{{ signup_url }}">{{ cta }}</a></div>
+{% include "_tracking.html" %}
+</body>
+</html>
