@@ -26,6 +26,8 @@
 | `/app/settings` | Настройки бота |
 | `/app/channels` | Ссылка, виджет, Telegram, уведомления, WhatsApp/телефон |
 | `/app/billing` | Тариф и оплата |
+| `/privacy`, `/terms`, `/legal`, `/cookies` | Юридические страницы (ES · EN · RU), реквизиты из `COMPANY_*` |
+| `/webhooks/sms` | Входящие SMS (США и Канада) на номер бизнеса в Twilio |
 | `/forgot`, `/reset`, `/verify` | Восстановление пароля и подтверждение email (по ссылке из письма) |
 | `/ops` | Панель оператора платформы (только для `OPERATOR_EMAILS`) |
 | `/l/<ниша>` | Рекламные лендинги: `peluquerias`, `barberias`, `clinicas-dentales`, `fisioterapia`, `talleres` (ES), `mastera`, `biznes-za-granicej` (RU), `us-salons`, `us-dental`, `us-bilingual` (EN, USD) |

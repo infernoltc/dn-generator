@@ -115,6 +115,12 @@ class Tenant:
     created_at: str
     updated_at: str
     source: str | None = None
+    notify_email: int = 1
+
+    @property
+    def currency(self) -> str:
+        """Валюта оплаты: доллары для США и Канады, иначе евро."""
+        return "USD" if str(self.config.get("currency", "")).upper() in ("USD", "CAD") else "EUR"
 
     def business(self) -> Business:
         return business_from_dict(self.config, business_id=self.id)
@@ -136,7 +142,8 @@ class Tenant:
 
     @property
     def voice_allowed(self) -> bool:
-        return self.plan in ("voice", "demo") or self.trial_active
+        # в долларовой сетке телефон входит уже в средний тариф (Phone + Chat)
+        return self.plan in ("voice", "demo") or self.trial_active or (self.plan == "pro" and self.currency == "USD")
 
 
 class SignupError(ValueError):
@@ -341,7 +348,7 @@ class TenantRepo:
 
     ALLOWED_FIELDS = {"ui_lang", "plan", "trial_ends_at", "stripe_customer_id", "stripe_subscription_id",
                       "telegram_token", "telegram_secret", "telegram_username", "owner_link_code",
-                      "owner_tg_chat_id", "voice_number", "wa_phone_number_id", "slug"}
+                      "owner_tg_chat_id", "voice_number", "wa_phone_number_id", "slug", "notify_email"}
 
     def set(self, tenant_id: str, **fields) -> Tenant:
         bad = set(fields) - self.ALLOWED_FIELDS

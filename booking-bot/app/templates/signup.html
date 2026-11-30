@@ -31,6 +31,7 @@
     <label for="password">{{ t('password') }}</label>
     <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
     <p style="margin-top:18px"><button class="btn" style="width:100%">{{ t('create_account') }}</button></p>
+    <p class="small muted">{{ t('agree_terms') }} <a href="/terms?lang={{ lang }}">{{ legal_titles.terms }}</a> · <a href="/privacy?lang={{ lang }}">{{ legal_titles.privacy }}</a></p>
   </form>
   <p class="small muted">{{ t('have_account') }} <a href="/login">{{ t('login') }}</a></p>
 </div>

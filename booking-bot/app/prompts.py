@@ -125,6 +125,10 @@ CHANNEL_RULES = {
         "Channel: WHATSAPP. Keep messages short. You may use simple line breaks and *bold* for the final "
         "confirmation. No markdown headers or tables."
     ),
+    "sms": (
+        "Channel: SMS TEXT MESSAGE. Keep each reply under 300 characters, plain text, no emojis, no markdown, "
+        "no links. Write times like 4:15 PM if the client writes in English."
+    ),
     "telegram": (
         "Channel: TELEGRAM. Keep messages short. Plain text with line breaks; no markdown symbols."
     ),

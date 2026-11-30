@@ -57,7 +57,7 @@ COMMON["en"] = {
             ("Go live", "Put the link in your Instagram bio and Google profile, add the chat to your site, forward missed calls.")],
     "feat_t": "What it does for you",
     "price_t": "Pricing", "per_month": "/mo", "price_note": "Plus applicable taxes. Cancel anytime.",
-    "plans": {"basic": ("Chat", "Website chat, booking link, WhatsApp · instant booking alerts"),
+    "plans": {"basic": ("Chat", "Website chat, booking link, text messages (SMS), WhatsApp · instant booking alerts"),
               "pro": ("Phone + Chat", "Everything in Chat + answers your calls 24/7 (300 min included)"),
               "voice": ("Multi-location", "Everything in Phone + Chat, up to 3 locations, 1,000 min, priority support")},
     "faq_t": "FAQ",

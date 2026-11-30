@@ -316,7 +316,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
     <a class="btn" href="{{ signup_url }}">{{ cta }} <span class="arrow">→</span></a>
   </div>
 
-  <footer><span>{{ footer }}</span><span>CitaBot</span></footer>
+  <footer><span>© 2026 CitaBot</span><span>{% for p, t in legal_titles.items() %}<a href="/{{ p }}?lang={{ lang }}" style="color:inherit;margin-left:14px">{{ t }}</a>{% endfor %}</span></footer>
 </div>
 <div class="sticky"><a class="btn" href="{{ signup_url }}">{{ cta }} <span class="arrow">→</span></a></div>
 

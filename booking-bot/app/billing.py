@@ -14,6 +14,12 @@ PLANS = {  # цены показываются в кабинете; реальн
     "pro": {"price_eur": 79},
     "voice": {"price_eur": 199},
 }
+# США и Канада: своя сетка в долларах, телефон уже в среднем тарифе
+PLANS_USD = {"basic": 49, "pro": 129, "voice": 249}
+
+
+def plan_prices(currency: str) -> dict[str, int]:
+    return dict(PLANS_USD) if currency == "USD" else {k: v["price_eur"] for k, v in PLANS.items()}
 
 
 class BillingError(Exception):

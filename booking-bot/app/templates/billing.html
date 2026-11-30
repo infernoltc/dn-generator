@@ -3,14 +3,14 @@
 {% block content %}
 <h1>{{ t('nav_billing') }}</h1>
 {% if paid %}<div class="banner ok">{{ t('b_thanks') }}</div>{% endif %}
-<p>{{ t('b_current') }}: <span class="pill">{% if tenant.plan == 'trial' %}{{ t('b_trial') }} · {{ t('trial_left', n=tenant.trial_days_left) }}{% elif tenant.plan in plans %}{{ t('plan_' ~ tenant.plan) }}{% elif tenant.plan == 'demo' %}demo{% else %}{{ t('b_expired') }}{% endif %}</span></p>
+<p>{{ t('b_current') }}: <span class="pill">{% if tenant.plan == 'trial' %}{{ t('b_trial') }} · {{ t('trial_left', n=tenant.trial_days_left) }}{% elif tenant.plan in prices %}{{ t('plan_' ~ tenant.plan ~ ('_usd' if currency == 'USD' else '')) }}{% elif tenant.plan == 'demo' %}demo{% else %}{{ t('b_expired') }}{% endif %}</span></p>
 {% if not stripe_ready %}<div class="banner warn">{{ t('b_not_configured') }}</div>{% endif %}
 <div class="grid3">
-  {% for key, p in plans.items() %}
+  {% for key, amount in prices.items() %}
   <div class="card" {% if tenant.plan == key %}style="border:2px solid var(--brand)"{% endif %}>
-    <h2>{{ t('plan_' ~ key) }}</h2>
-    <div class="stat">€{{ p.price_eur }}<span class="small muted">{{ t('b_month') }}</span></div>
-    <p class="muted small">{{ t('plan_' ~ key ~ '_d') }}</p>
+    <h2>{{ t('plan_' ~ key ~ ('_usd' if currency == 'USD' else '')) }}</h2>
+    <div class="stat">{{ money(amount, currency) }}<span class="small muted">{{ t('b_month') }}</span></div>
+    <p class="muted small">{{ t('plan_' ~ key ~ '_d' ~ ('_usd' if currency == 'USD' else '')) }}</p>
     {% if stripe_ready and tenant.plan != key %}
     <form method="post" action="/app/billing/checkout"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="plan" value="{{ key }}"><button class="btn">{{ t('b_subscribe') }}</button></form>
     {% endif %}

@@ -1,46 +1,58 @@
-{#- Google Ads: тег грузится ТОЛЬКО после согласия на рекламные cookie (требование ЕС).
-    Включается переменными GOOGLE_ADS_ID и GOOGLE_ADS_CONVERSION_LABEL. -#}
-{% if ads_id %}
-{%- set L = {
-  'es': ['Usamos cookies de publicidad para medir qué anuncios funcionan. Puede aceptarlas o rechazarlas.', 'Aceptar', 'Rechazar'],
-  'ca': ['Fem servir galetes de publicitat per mesurar quins anuncis funcionen. Podeu acceptar-les o rebutjar-les.', 'Acceptar', 'Rebutjar'],
-  'en': ['We use advertising cookies to measure which ads work. You can accept or decline them.', 'Accept', 'Decline'],
-  'ru': ['Мы используем рекламные cookie, чтобы понимать, какая реклама работает. Можно согласиться или отказаться.', 'Принять', 'Отказаться'],
+{#- Согласие на рекламные cookie (ePrivacy / RGPD).
+    consent_banner=True — показываем выбор на маркетинговых страницах.
+    До «Принять» ничего рекламного не ставится: ни метка источника cb_src, ни тег Google.
+    Тег Google Ads включается переменными GOOGLE_ADS_ID и GOOGLE_ADS_CONVERSION_LABEL. -#}
+{%- set CL = {
+  'es': ['Usamos cookies de publicidad para saber qué anuncios funcionan. Puede aceptarlas o rechazarlas.', 'Aceptar', 'Rechazar', 'Más información', '/cookies?lang=es'],
+  'ca': ['Fem servir galetes de publicitat per saber quins anuncis funcionen. Podeu acceptar-les o rebutjar-les.', 'Acceptar', 'Rebutjar', 'Més informació', '/cookies?lang=es'],
+  'en': ['We use advertising cookies to learn which ads work. You can accept or decline them.', 'Accept', 'Decline', 'Learn more', '/cookies?lang=en'],
+  'ru': ['Мы используем рекламные cookie, чтобы понимать, какая реклама работает. Можно согласиться или отказаться.', 'Принять', 'Отказаться', 'Подробнее', '/cookies?lang=ru'],
 } -%}
-{%- set T = L.get(lang, L['en']) -%}
-<div id="cb-consent" hidden style="position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:560px;margin:0 auto;background:#14211f;color:#f3f5f4;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px #0004;font:14px/1.45 system-ui,sans-serif">
-  <p style="margin:0 0 10px">{{ T[0] }}</p>
+{%- set T = CL.get(lang, CL['en']) -%}
+{% if consent_banner %}
+<div id="cb-consent" hidden style="position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:580px;margin:0 auto;background:#14211f;color:#f3f5f4;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px #0004;font:14px/1.45 system-ui,sans-serif">
+  <p style="margin:0 0 10px">{{ T[0] }} <a href="{{ T[4] }}" style="color:#9be7d6">{{ T[3] }}</a></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button type="button" data-consent="granted" style="background:#38c9ad;color:#04201b;border:0;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer">{{ T[1] }}</button>
     <button type="button" data-consent="denied" style="background:transparent;color:#f3f5f4;border:1px solid #f3f5f466;border-radius:9px;padding:8px 14px;cursor:pointer">{{ T[2] }}</button>
   </div>
 </div>
+{% endif %}
 <script>
 (function () {
-  var ADS_ID = {{ ads_id|tojson }}, CONV = {{ (conversion_label or '')|tojson }}, FIRE = {{ (fire_conversion or false)|tojson }};
+  var ADS_ID = {{ (ads_id or '')|tojson }}, CONV = {{ (conversion_label or '')|tojson }}, FIRE = {{ (fire_conversion or false)|tojson }};
+  var SECURE = location.protocol === 'https:' ? '; Secure' : '';
+  function getCookie(n) { var m = document.cookie.match('(?:^|; )' + n + '=([^;]*)'); return m ? m[1] : null; }
+  function setCookie(n, v, days) { document.cookie = n + '=' + v + '; Max-Age=' + days * 86400 + '; Path=/; SameSite=Lax' + SECURE; }
   window.dataLayer = window.dataLayer || [];
   function gtag(){ dataLayer.push(arguments); }
-  window.gtag = gtag;
-  // Consent Mode v2: по умолчанию всё запрещено
-  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied'});
-  var state = null; try { state = localStorage.getItem('cb_consent'); } catch (e) {}
-  function load() {
+  if (ADS_ID) { window.gtag = gtag; gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied'}); }
+  function rememberSource() {
+    var q = new URLSearchParams(location.search), keys = ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid'], d = {}, any = false;
+    keys.forEach(function (k) { var v = q.get(k); if (v) { d[k] = v.slice(0, 120); any = true; } });
+    if (any) { d.page = location.pathname.slice(0, 80); setCookie('cb_src', encodeURIComponent(JSON.stringify(d)), 90); }
+  }
+  function grant() {
+    rememberSource();
+    {% if ads_id %}
     gtag('consent', 'update', {ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'denied', analytics_storage: 'granted'});
     var s = document.createElement('script'); s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ADS_ID);
     document.head.appendChild(s);
     gtag('js', new Date()); gtag('config', ADS_ID);
     if (FIRE && CONV) gtag('event', 'conversion', {send_to: ADS_ID + '/' + CONV});
+    {% endif %}
   }
-  if (state === 'granted') { load(); }
-  else if (state !== 'denied') {
-    var box = document.getElementById('cb-consent'); box.hidden = false;
-    box.addEventListener('click', function (e) {
-      var v = e.target.getAttribute && e.target.getAttribute('data-consent'); if (!v) return;
-      try { localStorage.setItem('cb_consent', v); } catch (err) {}
-      box.hidden = true; if (v === 'granted') load();
-    });
-  }
+  var state = getCookie('cb_consent');
+  if (state === 'granted') { grant(); return; }
+  var box = document.getElementById('cb-consent');
+  if (!box || state === 'denied') return;
+  box.hidden = false;
+  box.addEventListener('click', function (e) {
+    var v = e.target.getAttribute && e.target.getAttribute('data-consent'); if (!v) return;
+    setCookie('cb_consent', v, 365);
+    box.hidden = true;
+    if (v === 'granted') grant();
+  });
 })();
 </script>
-{% endif %}

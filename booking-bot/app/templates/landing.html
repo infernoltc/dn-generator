@@ -132,7 +132,8 @@ footer{padding:32px 0;color:var(--muted);font-size:13px;border-top:1px solid var
   <a class="btn" href="/signup">{{ x('cta') }}</a>
 </section>
 
-<footer>{{ x('footer') }}</footer>
+<footer>© 2026 CitaBot{% for p, t in legal_titles.items() %} · <a href="/{{ p }}?lang={{ lang if lang in ['es','en','ru'] else 'es' }}" style="color:inherit">{{ t }}</a>{% endfor %}</footer>
 </div>
+{% include "_tracking.html" %}
 </body>
 </html>

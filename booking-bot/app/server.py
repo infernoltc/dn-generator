@@ -11,7 +11,7 @@ import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from pathlib import Path
-from urllib.parse import parse_qsl, urlparse
+from urllib.parse import parse_qsl, unquote, urlparse
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
@@ -21,11 +21,12 @@ from pydantic import BaseModel
 
 from . import billing
 from .agent import BookingAgent, Reply, Session, SessionManager
-from .channels import telegram, voice, whatsapp
+from .channels import sms, telegram, voice, whatsapp
 from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
 from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
 from .ad_landings import LANDINGS, landing_context, money
+from . import legal
 from .landing_texts import LANDING
 from .mailer import Mailer, render_email
 from .niches import COUNTRIES, NICHES
@@ -123,7 +124,9 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         """Запоминаем, с какой рекламы пришёл человек (utm-метки, gclid), чтобы записать это в бизнес при регистрации."""
         response = await call_next(request)
         q = request.query_params
-        if request.method == "GET" and any(k in q for k in SOURCE_KEYS):
+        # рекламная метка — только если посетитель уже согласился на рекламные cookie (ePrivacy / RGPD);
+        # при первом визите её ставит сам баннер в момент нажатия «Принять»
+        if request.method == "GET" and request.cookies.get("cb_consent") == "granted" and any(k in q for k in SOURCE_KEYS):
             data = {k: q[k][:120] for k in SOURCE_KEYS if q.get(k)}
             data["page"] = request.url.path[:80]
             response.set_cookie(SOURCE_COOKIE, json.dumps(data, separators=(",", ":")), max_age=90 * 24 * 3600,
@@ -134,7 +137,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         raw = request.cookies.get(SOURCE_COOKIE)
         if raw:
             try:
-                data = json.loads(raw)
+                data = json.loads(unquote(raw))
                 return " ".join(f"{k}={str(v)[:120]}" for k, v in data.items() if k in SOURCE_KEYS + ("page",))[:500]
             except (ValueError, AttributeError):
                 return None
@@ -186,7 +189,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     def render(request: Request, name: str, ctx: dict, lang: str, status: int = 200) -> HTMLResponse:
         base = {"request": request, "lang": lang, "t": lambda k, **kw: t(k, lang, **kw), "ui_langs": UI_LANGS,
                 "lang_labels": LANG_LABELS, "ads_id": settings.google_ads_id,
-                "conversion_label": settings.google_ads_conversion_label, "fire_conversion": False}
+                "conversion_label": settings.google_ads_conversion_label, "fire_conversion": False,
+                "consent_banner": False, "legal_titles": legal.TITLES[lang if lang in legal.LEGAL_LANGS else ("es" if lang == "ca" else "en")]}
         resp = templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status)
         if request.query_params.get("lang") in UI_LANGS + LANDING_LANGS:
             resp.set_cookie("lang", request.query_params["lang"], max_age=365 * 24 * 3600, samesite="lax")
@@ -226,8 +230,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
 
     async def notify_owner(tenant: Tenant, event: dict) -> None:
-        if not (tenant.telegram_token and tenant.owner_tg_chat_id):
-            return
+        """Уведомление владельцу о записи/отмене/просьбе перезвонить: в Telegram и/или на email."""
         lang = tenant.ui_lang
         if event["type"] in ("booking_created", "booking_cancelled"):
             b = event["booking"]
@@ -241,7 +244,13 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                     f"{c.get('patient_name') or ''} {c['patient_phone']}\n{c.get('reason', '')}")
         else:
             return
-        await telegram.send_message(tenant.telegram_token, tenant.owner_tg_chat_id, text)
+        if tenant.telegram_token and tenant.owner_tg_chat_id:
+            await telegram.send_message(tenant.telegram_token, tenant.owner_tg_chat_id, text)
+        if tenant.notify_email:
+            owner = repo.owner_of(tenant.id)
+            if owner and owner["email_verified_at"]:
+                subject = text.split("\n", 1)[0] + " — " + str(tenant.config.get("name", ""))
+                await mailer.send(owner["email"], subject, text + f"\n\n{settings.public_base_url.rstrip('/')}/app")
 
     async def handle_message(tenant: Tenant, session: Session, text: str) -> Reply:
         """Общая точка входа для всех текстовых каналов: проверки тарифа и лимитов, затем бот."""
@@ -279,7 +288,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     def landing(request: Request):
         lang = ui_lang(request, allowed=LANDING_LANGS)
         return render(request, "landing.html", {"L": LANDING, "landing_langs": LANDING_LANGS, "niches": NICHES,
-                                                 "logged_in": current(request) is not None}, lang)
+                                                 "logged_in": current(request) is not None, "consent_banner": True}, lang)
 
     @app.get("/l/{slug}", response_class=HTMLResponse)
     def ad_landing(slug: str, request: Request):
@@ -292,7 +301,32 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         return templates.TemplateResponse(request, "ad_landing.html", {
             **ctx, "request": request, "base": base_url(request), "signup_url": signup_url,
             "prices": prices, "money": money, "demo_link": ctx.get("demo_link"),
-            "ads_id": settings.google_ads_id, "conversion_label": "", "fire_conversion": False})
+            "ads_id": settings.google_ads_id, "conversion_label": "", "fire_conversion": False, "consent_banner": True,
+            "legal_titles": legal.TITLES[ctx["lang"]]})
+
+    def legal_page(page: str, request: Request) -> HTMLResponse:
+        lang = pick_lang([request.query_params.get("lang"), request.cookies.get("lang"),
+                          request.headers.get("accept-language")], legal.LEGAL_LANGS, default="en")
+        placeholder = {"es": "[completar]", "en": "[to be completed]", "ru": "[заполнить]"}[lang]
+        company = {"name": settings.company_name or placeholder, "tax_id": settings.company_tax_id or placeholder,
+                   "address": settings.company_address or placeholder, "email": settings.company_email or placeholder,
+                   "country": settings.company_country or placeholder}
+        draft = None if all([settings.company_name, settings.company_tax_id, settings.company_address,
+                             settings.company_email]) else legal.DRAFT[lang]
+        return templates.TemplateResponse(request, "legal.html", {
+            "request": request, "lang": lang, "page": page, "page_title": legal.TITLES[lang][page],
+            "titles": legal.TITLES[lang], "updated_label": legal.UPDATED[lang], "draft": draft,
+            "body": legal.sections(lang, page, company), "subprocessors": legal.SUBPROCESSORS[lang],
+            "cookies": legal.COOKIES[lang], "cookie_head": legal.COOKIE_HEAD[lang], "legal_langs": legal.LEGAL_LANGS})
+
+    def _legal_route(page: str):
+        def handler(request: Request) -> HTMLResponse:
+            return legal_page(page, request)
+        return handler
+
+    for _page in legal.PAGES:
+        app.add_api_route(f"/{_page}", _legal_route(_page), methods=["GET"], response_class=HTMLResponse,
+                          name=f"legal_{_page}")
 
     # -------------------------------------------------------------- auth
     @app.get("/signup", response_class=HTMLResponse)
@@ -518,8 +552,18 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         repo.set(tenant.id, telegram_token=None, telegram_secret=None, telegram_username=None, owner_tg_chat_id=None)
         return RedirectResponse("/app/channels", status_code=303)
 
+    @app.post("/app/channels/email-notify")
+    async def toggle_email_notify(request: Request, on: str = Form("")):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        repo.set(tenant.id, notify_email=1 if on == "1" else 0)
+        return RedirectResponse("/app/channels", status_code=303)
+
     # ----------------------------------------------------------- billing
-    def price_for(plan: str) -> str:
+    def price_for(plan: str, currency: str = "EUR") -> str:
+        if currency == "USD":
+            return {"basic": settings.stripe_price_basic_usd, "pro": settings.stripe_price_pro_usd,
+                    "voice": settings.stripe_price_voice_usd}.get(plan, "")
         return {"basic": settings.stripe_price_basic, "pro": settings.stripe_price_pro,
                 "voice": settings.stripe_price_voice}.get(plan, "")
 
@@ -527,7 +571,9 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     def billing_page(request: Request):
         user, tenant = require(request)
         lang = ui_lang(request, tenant)
-        return render(request, "billing.html", {**app_ctx(request, user, tenant), "plans": billing.PLANS,
+        return render(request, "billing.html", {**app_ctx(request, user, tenant),
+                                                 "prices": billing.plan_prices(tenant.currency),
+                                                 "money": money, "currency": tenant.currency,
                                                  "stripe_ready": bool(settings.stripe_secret_key),
                                                  "paid": request.query_params.get("paid") == "1",
                                                  "error": request.query_params.get("error")}, lang)
@@ -537,7 +583,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         user, tenant = require(request)
         await check_csrf(request, user)
         require_verified(user, "/app/billing")
-        price = price_for(plan)
+        price = price_for(plan, tenant.currency)
         if not settings.stripe_secret_key or not price:
             return RedirectResponse("/app/billing", status_code=303)
         url = await billing.create_checkout(settings.stripe_secret_key, price, plan, tenant.id, user["email"],
@@ -789,6 +835,24 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         session = sessions.get(f"wa:{tenant.id}:{to}", "whatsapp", caller_phone=to)
         reply = await handle_message(tenant, session, msg["text"])
         await whatsapp.send_text(settings.whatsapp_token, pid, to, reply.text)
+
+    # --------------------------------------------------------------- sms
+    @app.post("/webhooks/sms")
+    async def sms_incoming(request: Request, background: BackgroundTasks):
+        """Входящее SMS на номер бизнеса (тот же, что для звонков). Отвечаем отдельным запросом к Twilio."""
+        params = await twilio_params(request)
+        empty = xml('<?xml version="1.0" encoding="UTF-8"?><Response/>')
+        tenant = repo.by_voice_number(normalize_phone(params.get("To", "")))
+        body = (params.get("Body") or "").strip()
+        if not tenant or not body or sms.is_keyword(body):
+            return empty  # STOP/HELP обрабатывает сам Twilio
+        background.add_task(handle_sms, tenant, params.get("From", ""), params.get("To", ""), body)
+        return empty
+
+    async def handle_sms(tenant: Tenant, from_: str, to: str, body: str) -> None:
+        session = sessions.get(f"sms:{tenant.id}:{normalize_phone(from_)}", "sms", caller_phone=from_)
+        reply = await handle_message(tenant, session, body)
+        await sms.send_sms(settings.twilio_account_sid, settings.twilio_auth_token, to, from_, reply.text)
 
     # ------------------------------------------------------------- voice
     async def twilio_params(request: Request) -> dict[str, str]:

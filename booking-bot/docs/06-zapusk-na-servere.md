@@ -44,6 +44,7 @@ nano /opt/citabot/booking-bot/.env
 ```
 Обязательно:
 - `ANTHROPIC_API_KEY=` — ключ Claude;
+- `COMPANY_NAME`, `COMPANY_TAX_ID`, `COMPANY_ADDRESS`, `COMPANY_EMAIL` — реквизиты для страниц «Правовая информация», «Политика конфиденциальности» и др. (пока не заданы, там видна пометка «черновик»);
 - `OPERATOR_EMAILS=` — ваш email (доступ к панели `/ops`);
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` — данные SMTP вашего почтового сервиса.
 
@@ -85,7 +86,8 @@ docker compose exec app python -m app.selfcheck --send-test-email ваш@email.c
 
 ## Шаг 9. WhatsApp и телефон (по мере появления клиентов)
 - **WhatsApp:** Meta for Developers → приложение → WhatsApp → номер. Вебхук `https://ваш-домен/webhooks/whatsapp`, verify token = `WHATSAPP_VERIFY_TOKEN`; в `.env` — `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`. `phone_number_id` номера → панель `/ops` → бизнес → «Номера».
-- **Телефон:** Twilio → купить номер в стране клиента → Voice webhook `POST https://ваш-домен/voice/incoming`, Status callback `POST https://ваш-домен/voice/status`; `TWILIO_AUTH_TOKEN` в `.env`; номер → `/ops` → бизнес.
+- **Телефон:** Twilio → купить номер в стране клиента → Voice webhook `POST https://ваш-домен/voice/incoming`, Status callback `POST https://ваш-домен/voice/status`; `TWILIO_ACCOUNT_SID` и `TWILIO_AUTH_TOKEN` в `.env`; номер → `/ops` → бизнес.
+- **SMS (США и Канада):** у того же номера → Messaging webhook `POST https://ваш-домен/webhooks/sms`. Для США номер должен пройти регистрацию **A2P 10DLC** в Twilio (бренд + кампания «Customer care / appointment booking») — без неё операторы блокируют SMS. Включите Advanced Opt-Out: на STOP/HELP отвечает сам Twilio.
 
 ---
 
@@ -103,4 +105,4 @@ docker compose exec app python -m app.selfcheck --send-test-email ваш@email.c
 - Копируйте бэкапы **за пределы сервера** (хотя бы раз в неделю) или включите снапшоты у хостинга.
 - Подключите бесплатный мониторинг доступности (UptimeRobot, Better Stack) на `https://ваш-домен/health`.
 - Приложение работает в **одном** процессе (диалоги и лимиты в памяти) — не увеличивайте `--workers`. Одного сервера хватит на сотни бизнесов; при росте — переезд на PostgreSQL и Redis.
-- Сайту нужны страницы «Политика конфиденциальности» и «Условия» до приёма платежей (см. `02-yuridicheskiy-chek-list.md`).
+- Страницы `/legal`, `/privacy`, `/terms`, `/cookies` (ES/EN/RU) уже есть — это шаблоны: заполните реквизиты и покажите текст юристу до запуска рекламы и приёма платежей.

@@ -43,6 +43,24 @@
 </div>
 
 <div class="card">
+  <h2>✉️ {{ t('ch_email') }}</h2>
+  <p class="muted small">{{ t('ch_email_d', email=user.email) }}</p>
+  <form method="post" action="/app/channels/email-notify" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="on" value="{{ '0' if tenant.notify_email else '1' }}">
+    <span class="pill">{{ t('ch_on') if tenant.notify_email else t('ch_off') }}</span>
+    <button class="btn sm ghost">{{ t('ch_turn_off') if tenant.notify_email else t('ch_turn_on') }}</button>
+  </form>
+</div>
+
+{% if tenant.currency == 'USD' %}
+<div class="card">
+  <h2>💬 {{ t('ch_sms') }}</h2>
+  <p class="muted small">{{ t('ch_sms_d') }}</p>
+  <p class="small">{{ tenant.voice_number or t('not_connected') }}</p>
+</div>
+{% endif %}
+
+<div class="card">
   <h2>📱 {{ t('ch_wa') }}</h2>
   <p class="muted small">{{ t('ch_wa_d') }}</p>
   <p class="small">{{ t('ch_wa_status', wa=(tenant.wa_phone_number_id and '✓') or t('not_connected'), voice=tenant.voice_number or t('not_connected')) }}</p>

@@ -215,6 +215,7 @@ class Settings:
     public_base_url: str = _env("PUBLIC_BASE_URL")
     # Телефон и WhatsApp — общие аккаунты платформы; номера закрепляются за бизнесами в кабинете.
     twilio_auth_token: str = _env("TWILIO_AUTH_TOKEN")
+    twilio_account_sid: str = _env("TWILIO_ACCOUNT_SID")  # нужен для отправки SMS
     whatsapp_token: str = _env("WHATSAPP_TOKEN")
     whatsapp_verify_token: str = _env("WHATSAPP_VERIFY_TOKEN")
     whatsapp_app_secret: str = _env("WHATSAPP_APP_SECRET")
@@ -224,6 +225,10 @@ class Settings:
     stripe_price_basic: str = _env("STRIPE_PRICE_BASIC")
     stripe_price_pro: str = _env("STRIPE_PRICE_PRO")
     stripe_price_voice: str = _env("STRIPE_PRICE_VOICE")
+    # Цены в долларах для бизнесов из США/Канады
+    stripe_price_basic_usd: str = _env("STRIPE_PRICE_BASIC_USD")
+    stripe_price_pro_usd: str = _env("STRIPE_PRICE_PRO_USD")
+    stripe_price_voice_usd: str = _env("STRIPE_PRICE_VOICE_USD")
     trial_days: str = _env("TRIAL_DAYS", "14")
     # Демо-бизнес на /b/demo для лендинга
     demo_config: str = _env("DEMO_CONFIG", "data/clinic.example.json")
@@ -235,6 +240,12 @@ class Settings:
     # Google Ads: ID тега (AW-...) и метка конверсии «регистрация». Пусто — тег не ставится.
     google_ads_id: str = _env("GOOGLE_ADS_ID")
     google_ads_conversion_label: str = _env("GOOGLE_ADS_CONVERSION_LABEL")
+    # Реквизиты компании для юридических страниц (/legal, /privacy, /terms, /cookies)
+    company_name: str = _env("COMPANY_NAME")
+    company_tax_id: str = _env("COMPANY_TAX_ID")
+    company_address: str = _env("COMPANY_ADDRESS")
+    company_email: str = _env("COMPANY_EMAIL")
+    company_country: str = _env("COMPANY_COUNTRY", "España")
     # Email-адреса операторов платформы (через запятую) — им доступна панель /ops
     operator_emails: str = _env("OPERATOR_EMAILS")
     # Выключить защищённые cookie (только для локального запуска по http)

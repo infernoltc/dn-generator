@@ -44,6 +44,11 @@ def test_signup_prefills_niche_from_landing(env):
 
 def test_ad_source_saved_on_signup_and_visible_to_operator(env):
     http, repo = env["http"], env["repo"]
+    # без согласия на cookie метка источника не ставится
+    http.get("/l/peluquerias?utm_source=google&gclid=nope")
+    assert "cb_src" not in http.cookies
+    # после «Принять» (баннер ставит cb_consent) — ставится
+    http.cookies.set("cb_consent", "granted")
     http.get("/l/peluquerias?utm_source=google&utm_campaign=es-peluquerias&utm_term=chatbot+peluqueria&gclid=abc123")
     signup(http, email="salon@example.com", name="Salón Rosa", niche="hair")
     tenant = repo.by_slug("salon-rosa")
@@ -75,3 +80,25 @@ def test_us_landing_uses_dollars(env):
     assert "$49" in r.text and "$129" in r.text and "€" not in r.text
     assert "'en-US'" in r.text or '"en-US"' in r.text
     assert "911" in r.text
+
+
+@pytest.mark.parametrize("page", ["privacy", "terms", "legal", "cookies"])
+@pytest.mark.parametrize("lang", ["es", "en", "ru"])
+def test_legal_pages(env, page, lang):
+    r = env["http"].get(f"/{page}?lang={lang}")
+    assert r.status_code == 200 and f'<html lang="{lang}">' in r.text
+    assert "COMPANY_" in r.text  # реквизиты не заданы — видна пометка «черновик»
+
+
+def test_legal_pages_use_company_details():
+    settings = Settings(secret_key="t", company_name="Cita Labs SL", company_tax_id="B12345678",
+                        company_address="Calle Mayor 1, Valencia", company_email="hola@citabot.example")
+    app = create_app(settings=settings, db=Database(":memory:"), client=FakeClient(), mailer=Mailer(host=""))
+    page = TestClient(app).get("/legal?lang=es").text
+    assert "Cita Labs SL" in page and "B12345678" in page and "COMPANY_" not in page
+
+
+def test_landings_link_legal_pages_and_show_consent(env):
+    for path in ["/l/us-dental", "/l/peluquerias", "/?lang=ru"]:
+        t = env["http"].get(path).text
+        assert 'href="/privacy?lang=' in t and 'id="cb-consent"' in t
