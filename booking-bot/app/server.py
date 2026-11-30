@@ -27,6 +27,7 @@ from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
 from .ad_landings import LANDINGS, landing_context, money
 from . import legal
+from .themes import THEMES, css_vars, get_theme
 from .landing_texts import LANDING
 from .mailer import Mailer, render_email
 from .niches import COUNTRIES, NICHES
@@ -298,11 +299,14 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         signup_url = f"/signup?niche={ctx['niche']}&lang={ctx['lang'] if ctx['lang'] in UI_LANGS else 'en'}"
         # цены: свои для страны (США в долларах) или общие тарифы платформы
         prices = ctx.get("prices") or {k: v["price_eur"] for k, v in billing.PLANS.items()}
+        theme_key, theme = get_theme(request.query_params.get("theme") or settings.landing_theme)
         return templates.TemplateResponse(request, "ad_landing.html", {
             **ctx, "request": request, "base": base_url(request), "signup_url": signup_url,
             "prices": prices, "money": money, "demo_link": ctx.get("demo_link"),
             "ads_id": settings.google_ads_id, "conversion_label": "", "fire_conversion": False, "consent_banner": True,
-            "legal_titles": legal.TITLES[ctx["lang"]]})
+            "legal_titles": legal.TITLES[ctx["lang"]], "theme_key": theme_key,
+            "theme_light": css_vars(theme["light"]), "theme_dark": css_vars(theme["dark"]),
+            "theme_color": theme["light"]["teal"]})
 
     def legal_page(page: str, request: Request) -> HTMLResponse:
         lang = pick_lang([request.query_params.get("lang"), request.cookies.get("lang"),

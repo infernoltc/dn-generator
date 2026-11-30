@@ -102,3 +102,14 @@ def test_landings_link_legal_pages_and_show_consent(env):
     for path in ["/l/us-dental", "/l/peluquerias", "/?lang=ru"]:
         t = env["http"].get(path).text
         assert 'href="/privacy?lang=' in t and 'id="cb-consent"' in t
+
+
+@pytest.mark.parametrize("theme", ["teal", "indigo", "terracotta", "forest", "night", "rose", "ocean", "graphite", "violet", "saffron"])
+def test_landing_themes(env, theme):
+    from app.themes import THEMES
+    r = env["http"].get(f"/l/peluquerias?theme={theme}")
+    assert r.status_code == 200 and f"--teal:{THEMES[theme]['light']['teal']}" in r.text
+
+
+def test_unknown_theme_falls_back(env):
+    assert "--teal:#0b6e5f" in env["http"].get("/l/peluquerias?theme=nope").text

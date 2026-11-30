@@ -240,6 +240,8 @@ class Settings:
     # Google Ads: ID тега (AW-...) и метка конверсии «регистрация». Пусто — тег не ставится.
     google_ads_id: str = _env("GOOGLE_ADS_ID")
     google_ads_conversion_label: str = _env("GOOGLE_ADS_CONVERSION_LABEL")
+    # Палитра рекламных лендингов: teal, indigo, terracotta, forest, night, rose, ocean, graphite, violet, saffron
+    landing_theme: str = _env("LANDING_THEME", "teal")
     # Реквизиты компании для юридических страниц (/legal, /privacy, /terms, /cookies)
     company_name: str = _env("COMPANY_NAME")
     company_tax_id: str = _env("COMPANY_TAX_ID")

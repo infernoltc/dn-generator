@@ -7,21 +7,16 @@
 <meta name="description" content="{{ desc }}">
 <link rel="canonical" href="{{ base }}/l/{{ slug }}">
 <meta property="og:title" content="{{ title }}"><meta property="og:description" content="{{ desc }}">
-<meta name="theme-color" content="#0b6e5f">
+<meta name="theme-color" content="{{ theme_color }}">
 <style>
-/* Рекламная страница. Тёплая «бумага», глубокий бирюзовый бренд, коралловый акцент только для «денег» и уведомлений.
+/* Рекламная страница. Палитра — из app/themes.py (LANDING_THEME или ?theme=). Акцентный цвет — только для «денег» и уведомлений.
    Без меню: одна цель — регистрация. Справа живая витрина продукта вместо стоковых фото. */
-:root{
-  --paper:#f5f3ec; --paper-2:#ebe7dc; --card:#ffffff; --ink:#0f1f1c; --muted:#56645f; --line:#ded9cc;
-  --teal:#0b6e5f; --teal-2:#12a589; --on-teal:#ffffff; --mint:#d6efe6; --coral:#e8603c; --coral-soft:#fde4da;
-  --chat-bg:#ece6da; --bubble-in:#ffffff; --bubble-out:#dcf1e7; --phone:#14201d; --band:#0f1f1c; --on-band:#f5f3ec;
+:root{ {{ theme_light }};
   --display:ui-sans-serif,"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
   --body:ui-sans-serif,"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  color-scheme:{{ 'dark' if theme_key == 'night' else 'light' }};
 }
-@media (prefers-color-scheme:dark){:root{
-  --paper:#0d1513; --paper-2:#131d1b; --card:#16211e; --ink:#ecf2ef; --muted:#9db0aa; --line:#25332f;
-  --teal:#2fc4a5; --teal-2:#55dcbf; --on-teal:#04201b; --mint:#14342d; --coral:#ff8a66; --coral-soft:#3a2219;
-  --chat-bg:#111a18; --bubble-in:#1c2926; --bubble-out:#174137; --phone:#050908; --band:#16211e; --on-band:#ecf2ef; color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root{ {{ theme_dark }}; color-scheme:dark}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
@@ -163,7 +158,7 @@ details p{color:var(--muted);margin-top:10px;max-width:68ch}
 .band::before{content:"";position:absolute;width:520px;height:520px;right:-160px;top:-260px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--teal-2) 35%,transparent),transparent)}
 .band h2{position:relative;max-width:720px;margin:0 auto 14px}
 .band p{position:relative;color:color-mix(in srgb,var(--on-band) 75%,transparent);margin-bottom:28px}
-.band .btn{position:relative;background:var(--teal-2);color:#04201b}
+.band .btn{position:relative;background:var(--teal-2);color:var(--on-teal-2)}
 footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sticky{display:none}
 
