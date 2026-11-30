@@ -49,6 +49,27 @@ COMMON = {
     },
 }
 
+COMMON["en"] = {
+    "cta": "Start free 14-day trial", "cta_note": "No credit card · cancel anytime · live in 10 minutes",
+    "demo": "See it in action", "how_t": "How it works",
+    "how": [("Sign up", "Pick your business type: services, durations and hours come pre-filled."),
+            ("Set it up", "Add your prices, staff and hours. Text the bot like a customer would."),
+            ("Go live", "Put the link in your Instagram bio and Google profile, add the chat to your site, forward missed calls.")],
+    "feat_t": "What it does for you",
+    "price_t": "Pricing", "per_month": "/mo", "price_note": "Plus applicable taxes. Cancel anytime.",
+    "plans": {"basic": ("Chat", "Website chat, booking link, WhatsApp · instant booking alerts"),
+              "pro": ("Phone + Chat", "Everything in Chat + answers your calls 24/7 (300 min included)"),
+              "voice": ("Multi-location", "Everything in Phone + Chat, up to 3 locations, 1,000 min, priority support")},
+    "faq_t": "FAQ",
+    "faq_common": [
+        ("Will customers know it's AI?", "Yes. It introduces itself as an AI assistant, then gets straight to booking. Most people just want a time slot, fast."),
+        ("What if it gets something wrong?", "It only offers slots that are actually free in your calendar and always confirms the details before booking. Every booking shows up in your dashboard, where you can cancel it."),
+        ("Do I need to change my phone number?", "No. You forward calls you can't pick up (busy, after hours) to your CitaBot number. Customers keep calling the number they know."),
+    ],
+    "final_t": "Stop sending customers to voicemail",
+    "footer": "© 2026 CitaBot · Terms · Privacy",
+}
+
 LANDINGS: dict[str, dict] = {
     # ---------------------------------------------------------------- Испания
     "peluquerias": {
@@ -193,6 +214,67 @@ LANDINGS: dict[str, dict] = {
                      ("💶 Дешевле администратора", "Месяц работы бота стоит меньше одного дня работы сотрудника.")],
         "faq": [("В каких странах работает?", "В любой: Испания, Кипр, Грузия, Сербия, Израиль, Германия, ОАЭ и другие. Часовой пояс, язык и валюта настраиваются.")],
     },
+    # ------------------------------------------------------------------- США
+    "us-salons": {
+        "lang": "en", "niche": "hair", "currency": "USD", "prices": {"basic": 49, "pro": 129, "voice": 249},
+        "title": "AI Receptionist for Hair & Nail Salons — CitaBot",
+        "desc": "Answers calls and messages 24/7, books into your calendar and texts you every new appointment. Free 14-day trial.",
+        "eyebrow": "For hair salons, nail salons and spas",
+        "h1": "Your salon books appointments while your hands are full.",
+        "lead": "CitaBot answers calls and messages the moment they come in, in English or Spanish, checks your real calendar and books the open slot. You just get the alert.",
+        "chat": [("u", "Hi! Do you have anything for a gel manicure Saturday morning?"),
+                 ("b", "Hi! I'm Ava, the salon's AI assistant. Saturday I have 10:00 AM with Jess or 11:30 AM with Maria. Which works for you?"),
+                 ("u", "11:30 with Maria"),
+                 ("b", "✅ You're booked: gel manicure, Saturday 11:30 AM with Maria. See you then!")],
+        "pains": [("💅 Hands busy, phone ringing", "You're with a client and the phone won't stop. Every missed call is a booking for the salon down the street."),
+                  ("🌙 After-hours requests", "Clients book at night and on Sundays, exactly when nobody is there to answer."),
+                  ("📵 Voicemail = lost", "Most callers don't leave a message. They call the next salon on Google Maps.")],
+        "features": [("📅 Books into your calendar", "Knows each stylist's services and hours. No double bookings."),
+                     ("📞 Answers your phone", "Forward missed or after-hours calls and it picks up with a natural voice."),
+                     ("🗣️ English and Spanish", "And any other language your clients speak."),
+                     ("🔔 Instant alerts", "Every new booking lands on your phone the moment it's made.")],
+        "faq": [("Does it work with my booking software?", "Today it uses CitaBot's own calendar, and we're connecting Google Calendar and the most popular salon tools. Tell us which one you use.")],
+    },
+    "us-dental": {
+        "lang": "en", "niche": "dental", "currency": "USD", "prices": {"basic": 49, "pro": 129, "voice": 249},
+        "title": "AI Receptionist for Dental Offices — CitaBot",
+        "desc": "Never miss a new-patient call. CitaBot answers 24/7, books cleanings and exams, and flags emergencies. Free trial.",
+        "eyebrow": "For dental offices",
+        "h1": "Every new-patient call answered. Even at lunch and after 5 PM.",
+        "lead": "CitaBot answers calls and messages, books new-patient exams, cleanings and emergency visits into your schedule, and asks about insurance. Clinical questions always go to your team.",
+        "chat": [("u", "Hi, I chipped a tooth this morning, can someone see me today?"),
+                 ("b", "I'm sorry to hear that. Is there any swelling in your face, or trouble breathing or swallowing?"),
+                 ("u", "No, just a sharp edge"),
+                 ("b", "I can get you in today at 4:15 PM with Dr. Patel for an emergency visit. Are you using dental insurance?")],
+        "pains": [("☎️ Front desk overloaded", "One person handles check-in, insurance and the phones at the same time."),
+                  ("🕐 Lunch and after hours", "New patients call when you're closed, then book with the next office."),
+                  ("🌎 Spanish-speaking patients", "CitaBot answers in Spanish just as well as in English.")],
+        "features": [("🦷 Dental booking rules", "New-patient exam for diagnosis, cleanings straight away, emergencies first available."),
+                     ("🛡️ Insurance question", "Asks which insurance the patient has and notes it on the booking."),
+                     ("🚑 Safety first", "Never diagnoses. Serious symptoms → tells the patient to call 911."),
+                     ("📞 Real phone answering", "With the Phone + Chat plan it picks up your missed and after-hours calls.")],
+        "faq": [("What patient data does it collect?", "Only what's needed to book: name, phone number, insurance and a short reason for the visit. It never asks for medical history. Ask us about your compliance requirements before going live.")],
+    },
+    "us-bilingual": {
+        "lang": "en", "niche": "other", "currency": "USD", "prices": {"basic": 49, "pro": 129, "voice": 249},
+        "title": "Bilingual AI Receptionist, English & Spanish — CitaBot",
+        "desc": "An AI receptionist that answers your customers in English or Spanish, 24/7, and books them into your calendar. Free 14-day trial.",
+        "eyebrow": "For businesses with English- and Spanish-speaking customers",
+        "h1": "Half your customers speak Spanish. Your receptionist should too.",
+        "lead": "CitaBot answers every call and message in the customer's language, English, Spanish or any other, and books them straight into your calendar. Salons, clinics, auto shops, tutors and more.",
+        "chat": [("u", "Hola, ¿tienen cita para cambio de aceite mañana?"),
+                 ("b", "¡Hola! Soy el asistente virtual del taller. Mañana tengo a las 9:00 AM o a la 1:30 PM. ¿Qué carro es: marca, modelo y año?"),
+                 ("u", "Toyota Camry 2019, a la 1:30"),
+                 ("b", "✅ Listo: cambio de aceite, mañana 1:30 PM, Toyota Camry 2019. ¡Lo esperamos!")],
+        "pains": [("🗣️ Language barrier", "Customers who can't explain what they need in English hang up and go elsewhere."),
+                  ("📵 Missed calls", "When you're busy with a customer, the next one goes to voicemail, and usually never calls back."),
+                  ("💸 Bilingual staff is expensive", "Hiring a bilingual receptionist costs a full salary. CitaBot costs less than a day of one.")],
+        "features": [("🗣️ English, Spanish and more", "Answers in whatever language the customer uses."),
+                     ("🧩 13 ready-made templates", "Salons, dental, therapy, tutoring, fitness, auto repair, pet grooming and more."),
+                     ("📅 Real bookings", "Checks each staff member's calendar, reschedules and cancels."),
+                     ("🔔 Instant alerts", "Every new booking lands on your phone.")],
+        "faq": [("Which languages does it speak?", "English and Spanish out of the box, plus most other languages your customers write or speak in.")],
+    },
 }
 
 
@@ -217,12 +299,35 @@ EXTRA: dict[str, dict] = {
     "mastera": {"biz": "Anna Nails", "ticket": 35,
                 "rows": [("10:00", "Маникюр · Lucía", "WhatsApp"), ("12:30", "Педикюр · Marta", "Instagram"), ("16:00", "Снятие + маникюр · Ольга", "Telegram")],
                     "notif": ("Новая запись", "Маникюр · суббота 12:30", "Lucía · +34 6•• ••• 540")},
+    "us-salons": {"biz": "Luxe Nail Studio", "ticket": 55,
+                  "rows": [("10:00", "Gel manicure · Jess", "Phone"), ("11:30", "Gel manicure · Maria", "Web"), ("2:00", "Cut & color · Sam", "WhatsApp")],
+                  "notif": ("New booking", "Gel manicure · Sat 11:30 AM · Maria", "Emily R. · (512) •••-••47")},
+    "us-dental": {"biz": "Bright Smile Dental", "ticket": 150,
+                  "rows": [("9:00", "New patient exam · Dr. Patel", "Phone"), ("11:00", "Cleaning · Kim", "Web"), ("4:15", "Emergency · Dr. Patel", "Phone")],
+                  "notif": ("Emergency booked", "Chipped tooth · today 4:15 PM · Dr. Patel", "Insurance: PPO plan · (305) •••-••12")},
+    "us-bilingual": {"biz": "Garcia Auto Care", "ticket": 90,
+                     "rows": [("9:00", "Brake check · F-150", "Phone"), ("11:00", "Oil change · Civic", "Web"), ("1:30", "Cambio de aceite · Camry", "WhatsApp")],
+                     "notif": ("New booking", "Oil change · tomorrow 1:30 PM", "Toyota Camry 2019 · (713) •••-••80")},
     "biznes-za-granicej": {"biz": "English with Olga", "ticket": 30,
                            "rows": [("15:00", "Урок 60 мин · Nikos", "WhatsApp"), ("17:00", "Пробный урок · Mrs. Smith", "Web"), ("18:30", "Урок 90 мин · Анна", "Telegram")],
                     "notif": ("Новая запись", "Пробный урок · четверг 17:00 · Ольга", "Mrs. Smith · +357 9•• •••• 21")},
 }
 
 UI_EXTRA = {
+    "en": {"online": "AI assistant · replies instantly", "typing": "typing…", "popular": "Most popular",
+           "channels": "Works on", "split_t": "What your customer sees. What you see.",
+           "split_client": "Customers call or text whenever they want, in their language, and book in a minute.",
+           "split_owner": "You get the finished booking: name, phone, service. Without answering a single message.",
+           "calc_t": "What do missed calls cost you?",
+           "calc_msgs": "Unanswered calls and messages per week", "calc_ticket": "Average ticket, $",
+           "calc_rate": "We assume 1 in 3 would have booked.",
+           "calc_lost": "You lose per month", "calc_vs": "CitaBot costs", "calc_note": "Rough estimate: move the sliders to match your business.",
+           "cmp_t": "CitaBot vs. the alternatives", "cmp_cols": ["", "Voicemail", "Receptionist", "CitaBot"],
+           "cmp_rows": [("Answers at 11 PM and on Sundays", "—", "—", "✓"),
+                        ("Speaks English and Spanish", "—", "sometimes", "✓"),
+                        ("Answers while you're with a client", "—", "✓", "✓"),
+                        ("Cost per month", "lost customers", "a full salary", "from {price}")],
+           "trust": ["Encrypted connection", "Says it's an AI", "No contract", "Cancel anytime"]},
     "es": {"online": "asistente IA · responde al momento", "typing": "escribiendo…", "popular": "Más elegido",
            "channels": "Funciona en", "split_t": "Lo que ve su cliente. Lo que ve usted.",
            "split_client": "Su cliente escribe cuando quiere, en su idioma, y reserva en un minuto.",
@@ -235,7 +340,7 @@ UI_EXTRA = {
            "cmp_rows": [("Contesta a las 23:00 y en domingo", "—", "—", "✓"),
                         ("Responde en cualquier idioma", "—", "a veces", "✓"),
                         ("Contesta mientras usted trabaja", "—", "✓", "✓"),
-                        ("Coste al mes", "clientes perdidos", "un sueldo", "desde {price} €")],
+                        ("Coste al mes", "clientes perdidos", "un sueldo", "desde {price}")],
            "trust": ["Servidores en la UE", "Cumple el RGPD", "Se presenta como IA", "Sin permanencia"]},
     "ru": {"online": "ИИ-ассистент · отвечает сразу", "typing": "печатает…", "popular": "Чаще выбирают",
            "channels": "Работает в", "split_t": "Что видит клиент. Что видите вы.",
@@ -249,7 +354,7 @@ UI_EXTRA = {
            "cmp_rows": [("Отвечает в 23:00 и в воскресенье", "—", "—", "✓"),
                         ("Говорит на любом языке", "—", "редко", "✓"),
                         ("Отвечает, пока вы работаете", "—", "✓", "✓"),
-                        ("Стоимость в месяц", "потерянные клиенты", "зарплата", "от €{price}")],
+                        ("Стоимость в месяц", "потерянные клиенты", "зарплата", "от {price}")],
            "trust": ["Серверы в ЕС", "По правилам GDPR", "Честно говорит, что он ИИ", "Отмена в любой момент"]},
 }
 
@@ -259,5 +364,11 @@ def landing_context(slug: str) -> dict | None:
     if not page:
         return None
     common = COMMON[page["lang"]]
-    return {**common, **UI_EXTRA[page["lang"]], **page, **EXTRA.get(slug, {}),
-            "faq_all": page.get("faq", []) + common["faq_common"], "slug": slug}
+    ctx = {**common, **UI_EXTRA[page["lang"]], **page, **EXTRA.get(slug, {}),
+           "faq_all": page.get("faq", []) + common["faq_common"], "slug": slug}
+    ctx.setdefault("currency", "EUR")
+    return ctx
+
+
+def money(amount: int, currency: str) -> str:
+    return f"${amount}" if currency == "USD" else f"€{amount}"

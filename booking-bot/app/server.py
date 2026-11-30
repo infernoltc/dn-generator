@@ -25,7 +25,7 @@ from .channels import telegram, voice, whatsapp
 from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
 from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
-from .ad_landings import LANDINGS, landing_context
+from .ad_landings import LANDINGS, landing_context, money
 from .landing_texts import LANDING
 from .mailer import Mailer, render_email
 from .niches import COUNTRIES, NICHES
@@ -287,9 +287,11 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         if not ctx:
             raise HTTPException(404, "not found")
         signup_url = f"/signup?niche={ctx['niche']}&lang={ctx['lang'] if ctx['lang'] in UI_LANGS else 'en'}"
+        # цены: свои для страны (США в долларах) или общие тарифы платформы
+        prices = ctx.get("prices") or {k: v["price_eur"] for k, v in billing.PLANS.items()}
         return templates.TemplateResponse(request, "ad_landing.html", {
             **ctx, "request": request, "base": base_url(request), "signup_url": signup_url,
-            "plans_prices": billing.PLANS, "demo_link": ctx.get("demo_link"),
+            "prices": prices, "money": money, "demo_link": ctx.get("demo_link"),
             "ads_id": settings.google_ads_id, "conversion_label": "", "fire_conversion": False})
 
     # -------------------------------------------------------------- auth

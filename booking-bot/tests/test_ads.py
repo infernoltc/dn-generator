@@ -28,7 +28,8 @@ def test_every_landing_renders(env, slug):
     assert f'<html lang="{page["lang"]}">' in r.text
     assert page["h1"].replace("'", "&#39;") in r.text or page["h1"] in r.text
     assert f'/signup?niche={page["niche"]}' in r.text
-    assert "€29" in r.text  # цены берутся из тарифов платформы, одно место для правки
+    price = f"${page['prices']['basic']}" if page.get("currency") == "USD" else "€29"
+    assert price in r.text  # цены: свои для США, для остальных — из тарифов платформы
     assert "googletagmanager" not in r.text  # тег рекламы не настроен — ничего не грузим
 
 
@@ -67,3 +68,10 @@ def test_conversion_fires_only_on_welcome_page():
     later = http.get("/app/settings").text
     assert 'FIRE = true' in welcome and '"CONV123"' in welcome
     assert 'FIRE = false' in later
+
+
+def test_us_landing_uses_dollars(env):
+    r = env["http"].get("/l/us-dental")
+    assert "$49" in r.text and "$129" in r.text and "€" not in r.text
+    assert "'en-US'" in r.text or '"en-US"' in r.text
+    assert "911" in r.text

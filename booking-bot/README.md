@@ -28,7 +28,7 @@
 | `/app/billing` | Тариф и оплата |
 | `/forgot`, `/reset`, `/verify` | Восстановление пароля и подтверждение email (по ссылке из письма) |
 | `/ops` | Панель оператора платформы (только для `OPERATOR_EMAILS`) |
-| `/l/<ниша>` | Рекламные лендинги: `peluquerias`, `barberias`, `clinicas-dentales`, `fisioterapia`, `talleres` (ES), `mastera`, `biznes-za-granicej` (RU) |
+| `/l/<ниша>` | Рекламные лендинги: `peluquerias`, `barberias`, `clinicas-dentales`, `fisioterapia`, `talleres` (ES), `mastera`, `biznes-za-granicej` (RU), `us-salons`, `us-dental`, `us-bilingual` (EN, USD) |
 | `/b/<адрес>` | Публичный чат бизнеса (его же открывает виджет) |
 | `/b/demo` | Демо-бот (стоматология из `data/clinic.example.json`) |
 | `/widget.js?b=<адрес>` | Кнопка чата для сайта клиента |
@@ -42,6 +42,7 @@
 | [docs/04-intervyu-klinik.md](docs/04-intervyu-klinik.md) | Скрипты и вопросы для интервью с клиентами |
 | [docs/05-plan-zapuska.md](docs/05-plan-zapuska.md) | План на 90 дней и метрики |
 | [docs/06-zapusk-na-servere.md](docs/06-zapusk-na-servere.md) | Запуск на сервере: пошагово, проверка, Stripe, обслуживание |
+| [docs/08-rynki-rf-ssha.md](docs/08-rynki-rf-ssha.md) | Россия (MAX, блокировки, 152-ФЗ, недоступность Claude) и США (рынок, цены, отличия) |
 | [docs/07-reklama-google.md](docs/07-reklama-google.md) | Реклама в Google: конкуренты, кампании, ключевые и минус-слова, тексты объявлений, бюджет, метрики |
 | [landing/index.html](landing/index.html) | Отдельный лендинг для клиник Испании (ES · CA · EN · RU) |
 

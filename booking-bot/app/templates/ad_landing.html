@@ -220,7 +220,8 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
   </div>
 
   <div class="channels"><span class="lbl">{{ channels }}</span>
-    <span class="chip">💬 WhatsApp</span><span class="chip">✈️ Telegram</span><span class="chip">🌐 Web</span><span class="chip">📸 Instagram</span><span class="chip">📍 Google Maps</span><span class="chip">📞 {{ 'Teléfono' if lang == 'es' else 'Телефон' }}</span>
+    {% if lang == 'en' %}<span class="chip">📞 Phone</span><span class="chip">🌐 Website chat</span><span class="chip">💬 WhatsApp</span><span class="chip">📸 Instagram</span><span class="chip">📍 Google</span>
+    {% else %}<span class="chip">💬 WhatsApp</span><span class="chip">✈️ Telegram</span><span class="chip">🌐 Web</span><span class="chip">📸 Instagram</span><span class="chip">📍 Google Maps</span><span class="chip">📞 {{ 'Teléfono' if lang == 'es' else 'Телефон' }}</span>{% endif %}
   </div>
 
   <section>
@@ -265,7 +266,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
       <div class="out">
         <span class="muted" style="font-weight:600">{{ calc_lost }}</span>
         <span class="big" id="lost">—</span>
-        <p class="vs">{{ calc_vs }} <b>€{{ plans_prices.basic.price_eur }}{{ per_month }}</b></p>
+        <p class="vs">{{ calc_vs }} <b>{{ money(prices.basic, currency) }}{{ per_month }}</b></p>
       </div>
     </div>
   </section>
@@ -286,17 +287,17 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
     <div class="sec-head"><h2>{{ cmp_t }}</h2></div>
     <div class="table-wrap"><table>
       <thead><tr>{% for c in cmp_cols %}<th class="{{ 'us' if loop.last }}">{{ c }}</th>{% endfor %}</tr></thead>
-      <tbody>{% for r in cmp_rows %}<tr><td>{{ r[0] }}</td><td class="no">{{ r[1] }}</td><td class="no">{{ r[2] }}</td><td class="us">{{ r[3].replace('{price}', plans_prices.basic.price_eur|string) }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for r in cmp_rows %}<tr><td>{{ r[0] }}</td><td class="no">{{ r[1] }}</td><td class="no">{{ r[2] }}</td><td class="us">{{ r[3].replace('{price}', money(prices.basic, currency)) }}</td></tr>{% endfor %}</tbody>
     </table></div>
   </section>
 
   <section style="padding-top:0" id="precios">
     <div class="sec-head"><h2>{{ price_t }}</h2><p>{{ cta_note }}</p></div>
-    <div class="plans">{% for key, p in plans_prices.items() %}
+    <div class="plans">{% for key, amount in prices.items() %}
       <div class="card plan {{ 'hl' if key == 'pro' }}">
         {% if key == 'pro' %}<span class="badge">{{ popular }}</span>{% endif %}
         <h3>{{ plans[key][0] }}</h3>
-        <div class="price">€{{ p.price_eur }}<small>{{ per_month }}</small></div>
+        <div class="price">{{ money(amount, currency) }}<small>{{ per_month }}</small></div>
         <p>{{ plans[key][1] }}</p>
         <a class="btn {{ '' if key == 'pro' else 'ghost' }} sm" href="{{ signup_url }}">{{ cta }}</a>
       </div>
@@ -323,7 +324,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
 (function () {
   var msgs = document.getElementById('msgs'), ticket = document.getElementById('ticket');
   var lost = document.getElementById('lost'), mo = document.getElementById('msgs-out'), to = document.getElementById('ticket-out');
-  var fmt = new Intl.NumberFormat({{ ('es-ES' if lang == 'es' else 'ru-RU')|tojson }}, {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+  var fmt = new Intl.NumberFormat({{ {'es': 'es-ES', 'ru': 'ru-RU', 'en': 'en-US'}[lang]|tojson }}, {style: 'currency', currency: {{ currency|tojson }}, maximumFractionDigits: 0});
   function calc() {
     var m = +msgs.value, t = +ticket.value;
     mo.textContent = m; to.textContent = t;
