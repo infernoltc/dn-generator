@@ -26,7 +26,6 @@ COMMON = {
         ],
         "final_t": "Deje de perder clientes por no contestar a tiempo",
         "footer": "© 2026 CitaBot · Aviso legal · Privacidad · Cookies",
-        "chat_tag": "Sábado, 22:41 · el negocio estaba cerrado",
     },
     "ru": {
         "cta": "Попробовать 14 дней бесплатно", "cta_note": "Без карты · отмена в любой момент · запуск за 10 минут",
@@ -47,7 +46,6 @@ COMMON = {
         ],
         "final_t": "Перестаньте терять клиентов из-за того, что не успели ответить",
         "footer": "© 2026 CitaBot · Правовая информация · Конфиденциальность · Cookies",
-        "chat_tag": "Суббота, 22:41 · вы уже не работали",
     },
 }
 
@@ -166,7 +164,6 @@ LANDINGS: dict[str, dict] = {
                  ("b", "¡Hola! Soy la asistente virtual de Anna Nails. El sábado tengo a las 10:00 o a las 12:30. ¿Cuál prefieres?"),
                  ("u", "12:30 porfa"),
                  ("b", "✅ ¡Hecho! Manicura semipermanente, sábado 12:30. Te espero en Carrer de Colón 12.")],
-        "chat_tag": "Вам в Telegram: «🆕 Новая запись: маникюр, суббота 12:30, Lucía»",
         "pains": [("🗣️ Языковой барьер", "Местные клиентки пишут на своём языке. Отвечать через переводчик долго, и они уходят."),
                   ("✋ Руки заняты", "Вы с клиенткой, а в директ и WhatsApp сыплются сообщения."),
                   ("🌙 Вечера и выходные", "Записываются тогда, когда вы отдыхаете.")],
@@ -187,7 +184,6 @@ LANDINGS: dict[str, dict] = {
                  ("b", "Hi! I'm the school's virtual assistant. For new students we start with a free 30-minute trial lesson. Thursday 17:00 or 18:00 with Olga — which works?"),
                  ("u", "17:00 please"),
                  ("b", "✅ Booked: trial lesson, Thursday 17:00 with Olga. How old is your child and what's their level?")],
-        "chat_tag": "Вам в Telegram: «🆕 Новая запись: пробный урок, четверг 17:00»",
         "pains": [("🌍 Чужой язык", "Местные клиенты пишут на своём языке. Отвечать через переводчик долго."),
                   ("⏰ Нет администратора", "Нанять администратора со знанием языков дорого, а самому отвечать некогда."),
                   ("📵 Пропущенные", "Кто не дозвонился и не дождался ответа, ушёл к конкурентам.")],
@@ -200,10 +196,68 @@ LANDINGS: dict[str, dict] = {
 }
 
 
+# Данные для живой витрины на странице: имя бизнеса в шапке чата, уведомление владельцу,
+# средний чек ниши для калькулятора потерь (по умолчанию, посетитель двигает сам).
+EXTRA: dict[str, dict] = {
+    "peluquerias": {"biz": "Salón Marta", "ticket": 45,
+                    "rows": [("10:00", "Corte mujer · Carla", "WhatsApp"), ("12:30", "Mechas · Marta", "Web"), ("16:30", "Corte y color · Marta", "WhatsApp")],
+                    "notif": ("Nueva cita", "Corte y color · vie 16:30 · Marta", "Laura G. · +34 6•• ••• 412")},
+    "barberias": {"biz": "Barbería Norte", "ticket": 22,
+                  "rows": [("10:00", "Corte · Pablo", "WhatsApp"), ("11:30", "Barba · Dani", "Telegram"), ("17:30", "Corte + barba · Pablo", "WhatsApp")],
+                    "notif": ("Nueva cita", "Corte + barba · mañana 17:30 · Pablo", "Javi R. · +34 6•• ••• 905")},
+    "clinicas-dentales": {"biz": "Clínica Dental Sonrisa", "ticket": 90,
+                          "rows": [("09:30", "Primera visita · Dr. López", "Web"), ("12:00", "Limpieza · Ana", "WhatsApp"), ("17:15", "Urgencia · Dra. García", "Teléfono")],
+                    "notif": ("Urgencia reservada", "Urgencia dental · hoy 17:15 · Dra. García", "Paciente privado · +34 6•• ••• 230")},
+    "fisioterapia": {"biz": "Fisio Centro", "ticket": 45,
+                     "rows": [("09:00", "Sesión · Pedro", "WhatsApp"), ("13:00", "Masaje 60 min · Lucía", "Web"), ("19:00", "Valoración · Pedro", "WhatsApp")],
+                    "notif": ("Nueva cita", "Valoración · miércoles 19:00", "Ana P. · +34 6•• ••• 118")},
+    "talleres": {"biz": "Taller Ruiz", "ticket": 120,
+                 "rows": [("09:00", "Diagnóstico · Seat León", "WhatsApp"), ("11:00", "Cambio de aceite · Golf", "Web"), ("16:00", "Neumáticos · Clio", "Teléfono")],
+                    "notif": ("Nueva cita", "Diagnóstico · jueves 9:00", "Seat León 2017 · +34 6•• ••• 771")},
+    "mastera": {"biz": "Anna Nails", "ticket": 35,
+                "rows": [("10:00", "Маникюр · Lucía", "WhatsApp"), ("12:30", "Педикюр · Marta", "Instagram"), ("16:00", "Снятие + маникюр · Ольга", "Telegram")],
+                    "notif": ("Новая запись", "Маникюр · суббота 12:30", "Lucía · +34 6•• ••• 540")},
+    "biznes-za-granicej": {"biz": "English with Olga", "ticket": 30,
+                           "rows": [("15:00", "Урок 60 мин · Nikos", "WhatsApp"), ("17:00", "Пробный урок · Mrs. Smith", "Web"), ("18:30", "Урок 90 мин · Анна", "Telegram")],
+                    "notif": ("Новая запись", "Пробный урок · четверг 17:00 · Ольга", "Mrs. Smith · +357 9•• •••• 21")},
+}
+
+UI_EXTRA = {
+    "es": {"online": "asistente IA · responde al momento", "typing": "escribiendo…", "popular": "Más elegido",
+           "channels": "Funciona en", "split_t": "Lo que ve su cliente. Lo que ve usted.",
+           "split_client": "Su cliente escribe cuando quiere, en su idioma, y reserva en un minuto.",
+           "split_owner": "Usted recibe la cita ya hecha, con nombre, teléfono y servicio. Sin contestar ni un mensaje.",
+           "calc_t": "¿Cuánto le cuesta no contestar?",
+           "calc_msgs": "Mensajes y llamadas sin respuesta a la semana", "calc_ticket": "Ticket medio, €",
+           "calc_rate": "Suponemos que 1 de cada 3 habría reservado.",
+           "calc_lost": "Pierde al mes", "calc_vs": "CitaBot cuesta", "calc_note": "Cálculo orientativo: mueva los valores a los de su negocio.",
+           "cmp_t": "CitaBot frente a las alternativas", "cmp_cols": ["", "Sin nada", "Recepcionista", "CitaBot"],
+           "cmp_rows": [("Contesta a las 23:00 y en domingo", "—", "—", "✓"),
+                        ("Responde en cualquier idioma", "—", "a veces", "✓"),
+                        ("Contesta mientras usted trabaja", "—", "✓", "✓"),
+                        ("Coste al mes", "clientes perdidos", "un sueldo", "desde {price} €")],
+           "trust": ["Servidores en la UE", "Cumple el RGPD", "Se presenta como IA", "Sin permanencia"]},
+    "ru": {"online": "ИИ-ассистент · отвечает сразу", "typing": "печатает…", "popular": "Чаще выбирают",
+           "channels": "Работает в", "split_t": "Что видит клиент. Что видите вы.",
+           "split_client": "Клиент пишет когда удобно, на своём языке, и записывается за минуту.",
+           "split_owner": "Вам приходит готовая запись: имя, телефон, услуга. Ни одного сообщения отвечать не нужно.",
+           "calc_t": "Сколько стоит не отвечать?",
+           "calc_msgs": "Сообщений и звонков без ответа в неделю", "calc_ticket": "Средний чек, €",
+           "calc_rate": "Считаем, что записался бы каждый третий.",
+           "calc_lost": "Теряете в месяц", "calc_vs": "CitaBot стоит", "calc_note": "Примерный расчёт: подставьте цифры своего бизнеса.",
+           "cmp_t": "CitaBot и альтернативы", "cmp_cols": ["", "Ничего не делать", "Администратор", "CitaBot"],
+           "cmp_rows": [("Отвечает в 23:00 и в воскресенье", "—", "—", "✓"),
+                        ("Говорит на любом языке", "—", "редко", "✓"),
+                        ("Отвечает, пока вы работаете", "—", "✓", "✓"),
+                        ("Стоимость в месяц", "потерянные клиенты", "зарплата", "от €{price}")],
+           "trust": ["Серверы в ЕС", "По правилам GDPR", "Честно говорит, что он ИИ", "Отмена в любой момент"]},
+}
+
+
 def landing_context(slug: str) -> dict | None:
     page = LANDINGS.get(slug)
     if not page:
         return None
     common = COMMON[page["lang"]]
-    return {**common, **page, "faq_all": page.get("faq", []) + common["faq_common"],
-            "chat_tag": page.get("chat_tag") or common["chat_tag"], "slug": slug}
+    return {**common, **UI_EXTRA[page["lang"]], **page, **EXTRA.get(slug, {}),
+            "faq_all": page.get("faq", []) + common["faq_common"], "slug": slug}
