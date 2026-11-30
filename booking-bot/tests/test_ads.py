@@ -112,4 +112,6 @@ def test_landing_themes(env, theme):
 
 
 def test_unknown_theme_falls_back(env):
-    assert "--teal:#0b6e5f" in env["http"].get("/l/peluquerias?theme=nope").text
+    from app.themes import THEMES
+    assert f"--teal:{THEMES['ocean']['light']['teal']}" in env["http"].get("/l/peluquerias?theme=nope").text
+    assert f"--teal:{THEMES['ocean']['light']['teal']}" in env["http"].get("/l/peluquerias").text  # по умолчанию «Океан»
