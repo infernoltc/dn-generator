@@ -10,11 +10,11 @@
 } -%}
 {%- set T = CL.get(lang, CL['en']) -%}
 {% if consent_banner %}
-<div id="cb-consent" hidden style="position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:580px;margin:0 auto;background:#14211f;color:#f3f5f4;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px #0004;font:14px/1.45 system-ui,sans-serif">
-  <p style="margin:0 0 10px">{{ T[0] }} <a href="{{ T[4] }}" style="color:#9be7d6">{{ T[3] }}</a></p>
+<div id="cb-consent" hidden style="position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:580px;margin:0 auto;background:#0d1b2e;color:#f4f8fc;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px #0004;font:14px/1.45 system-ui,sans-serif">
+  <p style="margin:0 0 10px">{{ T[0] }} <a href="{{ T[4] }}" style="color:#94c4ff">{{ T[3] }}</a></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button type="button" data-consent="granted" style="background:#38c9ad;color:#04201b;border:0;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer">{{ T[1] }}</button>
-    <button type="button" data-consent="denied" style="background:transparent;color:#f3f5f4;border:1px solid #f3f5f466;border-radius:9px;padding:8px 14px;cursor:pointer">{{ T[2] }}</button>
+    <button type="button" data-consent="granted" style="background:#6fb0ff;color:#061a33;border:0;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer">{{ T[1] }}</button>
+    <button type="button" data-consent="denied" style="background:transparent;color:#f4f8fc;border:1px solid #f4f8fc66;border-radius:9px;padding:8px 14px;cursor:pointer">{{ T[2] }}</button>
   </div>
 </div>
 {% endif %}

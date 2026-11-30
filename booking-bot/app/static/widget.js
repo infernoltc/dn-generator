@@ -6,7 +6,7 @@
   btn.setAttribute("aria-label", "Chat");
   btn.innerHTML = "💬";
   btn.style.cssText = "position:fixed;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;border:0;" +
-    "background:#0f766e;color:#fff;font-size:28px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:2147483000";
+    "background:#1463c4;color:#fff;font-size:28px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:2147483000";
   var frame = null;
   btn.onclick = function () {
     if (!frame) {

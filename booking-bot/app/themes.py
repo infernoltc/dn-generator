@@ -69,7 +69,9 @@ THEMES: dict[str, dict] = {
         "teal": "#1463c4", "teal-2": "#2f86e8", "on-teal": "#ffffff", "on-teal-2": "#0d1b2e", "mint": "#dceafa",
         "coral": "#ce5d11", "coral-soft": "#fde7d6", "chat-bg": "#e7eef6", "bubble-in": "#ffffff", "bubble-out": "#d8e8fb",
         "phone": "#0d1b2e", "band": "#0d1b2e", "on-band": "#f4f8fc"},
-        {"teal": "#6fb0ff", "teal-2": "#94c4ff", "on-teal": "#061a33", "on-teal-2": "#061a33", "mint": "#16304f",
+        {"paper": "#0b1320", "paper-2": "#111c2c", "card": "#142031", "ink": "#eaf1fb", "muted": "#9fb0c8",
+         "line": "#253349", "chat-bg": "#0f1a2a", "bubble-in": "#1b2a3f", "band": "#142031", "on-band": "#eaf1fb",
+         "teal": "#6fb0ff", "teal-2": "#94c4ff", "on-teal": "#061a33", "on-teal-2": "#061a33", "mint": "#16304f",
          "coral": "#ff9b55", "coral-soft": "#3b2413", "bubble-out": "#18375c"}),
     "graphite": _t("Графит", "Строго и смело: чёрный, белый и жёлтый акцент.", {
         "paper": "#f4f4f2", "paper-2": "#e8e8e4", "card": "#ffffff", "ink": "#111111", "muted": "#5c5c58", "line": "#dcdcd6",

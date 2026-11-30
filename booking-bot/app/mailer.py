@@ -77,9 +77,9 @@ def render_email(kind: str, lang: str, link: str, business: str = "") -> tuple[s
     body = T["body"].format(link=link, business=business)
     html = (
         '<div style="font-family:system-ui,Segoe UI,sans-serif;max-width:520px;margin:auto;padding:24px;color:#172033">'
-        '<p style="font-weight:800;font-size:20px;margin:0 0 16px">Cita<span style="color:#0f766e">Bot</span></p>'
+        '<p style="font-weight:800;font-size:20px;margin:0 0 16px">Cita<span style="color:#1463c4">Bot</span></p>'
         + "".join(f"<p>{escape(p)}</p>" for p in body.split("\n\n") if link not in p)
-        + f'<p><a href="{escape(link)}" style="display:inline-block;background:#0f766e;color:#fff;padding:12px 20px;'
+        + f'<p><a href="{escape(link)}" style="display:inline-block;background:#1463c4;color:#fff;padding:12px 20px;'
           f'border-radius:10px;text-decoration:none;font-weight:700">{T["button"]}</a></p>'
         + f'<p style="color:#5f6878;font-size:13px">{T["footer"]}</p></div>'
     )
