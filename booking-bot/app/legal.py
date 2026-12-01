@@ -70,8 +70,15 @@ COOKIE_HEAD = {"es": ("Nombre", "Para qué", "Tipo", "Duración"), "en": ("Name"
                "ru": ("Название", "Зачем", "Тип", "Срок")}
 
 
+PLACEHOLDER = {"es": "[completar]", "en": "[to be completed]", "ru": "[заполнить]"}
+# Языки из app/locales: функция (page, c) -> разделы страницы
+EXTRA_SECTIONS: dict = {}
+
+
 def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
     """Текст страницы: [(заголовок, [абзацы])]. c — реквизиты компании."""
+    if lang in EXTRA_SECTIONS:
+        return EXTRA_SECTIONS[lang](page, c)
     n, tid, addr, mail, ctry = c["name"], c["tax_id"], c["address"], c["email"], c["country"]
     if lang == "es":
         return {

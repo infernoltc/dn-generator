@@ -182,4 +182,14 @@ LANDING = {
                 "es": "Deje de perder clientes hoy mismo", "ca": "Deixeu de perdre clients avui mateix"},
     "footer": {"ru": "© 2026 CitaFox · Политика конфиденциальности · Условия", "en": "© 2026 CitaFox · Privacy policy · Terms",
                "es": "© 2026 CitaFox · Privacidad · Condiciones", "ca": "© 2026 CitaFox · Privadesa · Condicions"},
+    # Тарифы для США (цены в долларах; телефон входит уже в средний тариф) и переключатель региона
+    "region_eu": {"ru": "Европа", "en": "Europe", "es": "Europa", "ca": "Europa"},
+    "region_us": {"ru": "США", "en": "USA", "es": "EE. UU.", "ca": "EUA"},
+    "p1_t_us": {"ru": "Чат", "en": "Chat", "es": "Chat", "ca": "Xat"},
+    'p1_us': {'ru': 'Чат на сайте и по ссылке, SMS, WhatsApp · мгновенные уведомления о записях', 'en': 'Website chat, booking link, text messages (SMS), WhatsApp · instant booking alerts', 'es': 'Chat web y enlace de reservas, SMS, WhatsApp · avisos al instante de cada cita', 'ca': "Xat web i enllaç de reserves, SMS, WhatsApp · avisos a l'instant de cada cita"},
+    "p2_t_us": {"ru": "Телефон + чат", "en": "Phone + Chat", "es": "Teléfono + chat", "ca": "Telèfon + xat"},
+    "p2_us": {"ru": "Всё из «Чат» + отвечает на звонки 24/7 (300 минут включено)", "en": "Everything in Chat + answers your calls 24/7 (300 min included)", "es": "Todo lo de Chat + contesta sus llamadas 24/7 (300 min incluidos)", "ca": "Tot el de Xat + respon les vostres trucades 24/7 (300 min inclosos)"},
+    "p3_t_us": {"ru": "Несколько филиалов", "en": "Multi-location", "es": "Varias sedes", "ca": "Diverses seus"},
+    "p3_us": {"ru": "Всё из «Телефон + чат», до 3 филиалов, 1000 минут, приоритетная поддержка", "en": "Everything in Phone + Chat, up to 3 locations, 1,000 min, priority support", "es": "Todo lo de Teléfono + chat, hasta 3 sedes, 1.000 min, soporte prioritario", "ca": "Tot el de Telèfon + xat, fins a 3 seus, 1.000 min, suport prioritari"},
+    "price_note_us": {"ru": "Плюс применимые налоги с продаж. Отмена в любой момент.", "en": "Plus applicable sales tax. Cancel anytime.", "es": "Más los impuestos sobre ventas aplicables. Cancele cuando quiera.", "ca": "Més els impostos sobre vendes aplicables. Cancel·leu quan vulgueu."},
 }

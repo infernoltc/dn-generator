@@ -26,7 +26,7 @@ from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
 from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
 from .ad_landings import LANDINGS, landing_context, money
-from . import importer, legal
+from . import importer, legal, locales
 from .platform import EDITABLE, SECRET_KEYS, LazyClaude, PlatformConfig, mask
 from .themes import THEMES, css_vars, get_theme
 from .landing_texts import LANDING
@@ -34,6 +34,8 @@ from .mailer import Mailer, render_email
 from .niches import COUNTRIES, NICHES
 from .store import Store, normalize_phone
 from .tenants import Signer, SignupError, Tenant, TenantRepo, load_demo_config, now_utc
+
+locales.install()  # подключить переводы de/nl/fi/fr/it/pt до первого запроса
 
 log = logging.getLogger("booking-bot")
 APP_DIR = Path(__file__).parent
@@ -192,7 +194,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         base = {"request": request, "lang": lang, "t": lambda k, **kw: t(k, lang, **kw), "ui_langs": UI_LANGS,
                 "lang_labels": LANG_LABELS, "ads_id": settings.google_ads_id,
                 "conversion_label": settings.google_ads_conversion_label, "fire_conversion": False,
-                "consent_banner": False, "legal_titles": legal.TITLES[lang if lang in legal.LEGAL_LANGS else ("es" if lang == "ca" else "en")]}
+                "consent_banner": False, "legal_titles": legal.TITLES[lang if lang in legal.LEGAL_LANGS else ("es" if lang == "ca" else "en")],
+                "chat_extra": locales.CHAT, "consent_extra": locales.CONSENT}
         resp = templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status)
         if request.query_params.get("lang") in UI_LANGS + LANDING_LANGS:
             resp.set_cookie("lang", request.query_params["lang"], max_age=365 * 24 * 3600, samesite="lax")
@@ -290,7 +293,10 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     @app.get("/", response_class=HTMLResponse)
     def landing(request: Request):
         lang = ui_lang(request, allowed=LANDING_LANGS)
+        region = request.cookies.get("region")
         return render(request, "landing.html", {"L": LANDING, "landing_langs": LANDING_LANGS, "niches": NICHES,
+                                                 "plan_prices": billing.plan_prices,
+                                                 "region": region if region in ("eu", "us") else None,
                                                  "logged_in": current(request) is not None, "consent_banner": True}, lang)
 
     @app.get("/l/{slug}", response_class=HTMLResponse)
@@ -313,7 +319,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     def legal_page(page: str, request: Request) -> HTMLResponse:
         lang = pick_lang([request.query_params.get("lang"), request.cookies.get("lang"),
                           request.headers.get("accept-language")], legal.LEGAL_LANGS, default="en")
-        placeholder = {"es": "[completar]", "en": "[to be completed]", "ru": "[заполнить]"}[lang]
+        placeholder = legal.PLACEHOLDER.get(lang, legal.PLACEHOLDER["en"])
         company = {"name": settings.company_name or placeholder, "tax_id": settings.company_tax_id or placeholder,
                    "address": settings.company_address or placeholder, "email": settings.company_email or placeholder,
                    "country": settings.company_country or placeholder, "eu_rep": settings.company_eu_rep}
@@ -341,8 +347,12 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         accept = pick_lang([request.headers.get("accept-language")], list(COUNTRIES), "ES")
         niche = request.query_params.get("niche")
         form = {"niche": niche} if niche in NICHES else {}
+        default_country = "ES" if accept not in COUNTRIES else accept
+        # регион с главной (кнопка «$ США» или cookie) важнее языка браузера: от него зависят валюта и тарифы
+        if (request.query_params.get("region") or request.cookies.get("region")) == "us" and "US" in COUNTRIES:
+            default_country = "US"
         return render(request, "signup.html", {"niches": NICHES, "countries": COUNTRIES, "error": None, "form": form,
-                                                "default_country": "ES" if accept not in COUNTRIES else accept}, lang)
+                                                "default_country": default_country}, lang)
 
     @app.post("/signup", response_class=HTMLResponse)
     async def signup(request: Request, email: str = Form(""), password: str = Form(""), business_name: str = Form(""),
@@ -519,7 +529,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         except ConfigError as e:
             msg = str(e)
             if msg == "slug":
-                msg = {"ru": "Этот адрес занят", "en": "This address is taken", "es": "Esta dirección está ocupada"}[lang]
+                msg = {"ru": "Этот адрес занят", "en": "This address is taken", "es": "Esta dirección está ocupada",
+                       **locales.ADDRESS_TAKEN}.get(lang, "This address is taken")
             return JSONResponse({"ok": False, "error": msg}, 400)
         return {"ok": True, "slug": repo.get(tenant.id).slug}
 
@@ -884,6 +895,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         tenant = tenant_or_404(slug)
         business = runtime.get(tenant)[0]
         return templates.TemplateResponse(request, "chat.html", {
+            "chat_extra": locales.CHAT,
             "request": request, "business": business, "slug": tenant.slug,
             "embed": request.query_params.get("embed") == "1",
             "languages": [(code, LANG_LABELS.get(code, code.upper())) for code in business.languages],

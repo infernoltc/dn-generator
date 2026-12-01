@@ -59,6 +59,7 @@ const TXT = {
   pt: {hello: `Olá! 👋 Sou ${BOT}, a assistente virtual. Como posso ajudar?`, ph: 'Escreva a sua mensagem…', note: 'Está a falar com um assistente de IA.', err: 'Sem ligação. Tente novamente.', end: 'Conversa terminada', booked: 'Marcação', cancelled: 'cancelada', cb: 'Vamos contactá-lo'},
   uk: {hello: `Вітаю! 👋 Я ${BOT}, віртуальний асистент. Чим можу допомогти?`, ph: 'Напишіть повідомлення…', note: 'Ви спілкуєтеся з ІІ-асистентом.', err: 'Немає зв\'язку. Спробуйте ще раз.', end: 'Розмову завершено', booked: 'Запис', cancelled: 'скасовано', cb: 'З вами зв\'яжуться'},
 };
+Object.entries({{ (chat_extra or {})|tojson }}).forEach(([k, v]) => { TXT[k] = Object.assign({}, v, {hello: v.hello.replace('{BOT}', BOT)}); });
 const log = document.getElementById('log'), f = document.getElementById('f'), t = document.getElementById('t'), b = document.getElementById('b');
 const langSel = document.getElementById('lang');
 const lang = () => langSel ? langSel.value : FIRST;
