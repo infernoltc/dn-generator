@@ -107,6 +107,21 @@ section{padding-block:76px}
 .row .when{font-weight:800;font-variant-numeric:tabular-nums}
 .tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 8px;background:color-mix(in srgb,var(--teal-2) 25%,transparent);color:var(--on-band);white-space:nowrap}
 
+/* научите бота */
+.teach{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.teach-list{display:flex;flex-direction:column;gap:12px}
+.ti{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.ti .ic{grid-row:1/3;width:44px;height:44px;border-radius:12px;background:var(--mint);display:grid;place-items:center;font-size:21px}
+.ti b{font-size:16.5px}.ti span{color:var(--muted);font-size:15px}
+.demo{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 50px -34px var(--ink)}
+.demo .lbl{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.rule{font:14.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--paper);border:1.5px dashed var(--teal);border-radius:14px;padding:12px 14px;overflow-wrap:anywhere}
+.rule::before{content:"✎ ";color:var(--teal);font-weight:700}
+.flow{align-self:center;color:var(--teal);font-weight:800;font-size:20px;line-height:1}
+.demo .m{max-width:92%}
+.demo .m.in{background:var(--chat-bg)}
+.teach-note{margin-top:16px;color:var(--muted);font-size:15.5px}
+
 /* калькулятор */
 .calc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:0;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
 .calc .in{padding:34px}
@@ -164,7 +179,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
 
 @media (max-width:900px){
   .hero{grid-template-columns:1fr;gap:28px;padding-top:6px}
-  .grid3,.grid2,.split,.calc,.steps,.plans{grid-template-columns:1fr}
+  .grid3,.grid2,.split,.calc,.steps,.plans,.teach{grid-template-columns:1fr}
   .step::after{display:none}
   .notif{left:0}
   section{padding-block:56px}
@@ -240,6 +255,27 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
         <div class="mini">
           {% for when, what, ch in rows %}<div class="row"><span class="when">{{ when }}</span><span>{{ what }}</span><span class="tag">{{ ch }}</span></div>{% endfor %}
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0" id="teach">
+    <div class="sec-head"><h2>{{ teach_t }}</h2><p>{{ teach_lead }}</p></div>
+    <div class="teach">
+      <div class="teach-list">{% for ic, t, d in teach_items %}
+        <div class="ti"><span class="ic">{{ ic }}</span><b>{{ t }}</b><span>{{ d }}</span></div>{% endfor %}
+      </div>
+      <div>
+        <div class="demo">
+          <span class="lbl">{{ teach_you }}</span>
+          <div class="rule">{{ teach_example[0] }}</div>
+          <span class="flow" aria-hidden="true">↓</span>
+          <span class="lbl">{{ teach_client }}</span>
+          <div class="m out">{{ teach_example[1] }}</div>
+          <span class="lbl">{{ teach_bot }}</span>
+          <div class="m in">{{ teach_example[2] }}</div>
+        </div>
+        <p class="teach-note">{{ teach_note }}</p>
       </div>
     </div>
   </section>

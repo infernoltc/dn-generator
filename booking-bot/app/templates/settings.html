@@ -55,8 +55,9 @@
       <div><label>{{ t('s_notice') }}</label><input type="number" min="0" data-k="min_notice_minutes" data-num></div>
       <div><label>{{ t('s_horizon') }}</label><input type="number" min="1" max="180" data-k="booking_horizon_days" data-num></div>
     </div>
-    <label>{{ t('s_rules') }}</label><textarea data-k="booking_rules" rows="4"></textarea>
-    <label>{{ t('s_faq') }}</label><textarea id="faq" rows="4"></textarea>
+    <label for="rules">{{ t('s_rules') }}</label><textarea id="rules" data-k="booking_rules" rows="4" placeholder="{{ t('s_rules_ph') }}"></textarea>
+    <label for="faq">{{ t('s_faq') }}</label><textarea id="faq" rows="4" placeholder="{{ t('s_faq_ph') }}"></textarea>
+    <p class="small muted">💡 {{ t('s_teach_hint') }} <a href="{{ chat_url }}" target="_blank" rel="noopener">{{ t('test_bot') }} ↗</a></p>
     <label>{{ t('s_insurance') }}</label><input id="ins">
   </div>
 

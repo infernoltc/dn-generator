@@ -115,3 +115,19 @@ def test_unknown_theme_falls_back(env):
     from app.themes import THEMES
     assert f"--teal:{THEMES['ocean']['light']['teal']}" in env["http"].get("/l/peluquerias?theme=nope").text
     assert f"--teal:{THEMES['ocean']['light']['teal']}" in env["http"].get("/l/peluquerias").text  # по умолчанию «Океан»
+
+
+@pytest.mark.parametrize("slug", list(LANDINGS))
+def test_landing_explains_how_to_teach_the_bot(env, slug):
+    from app.ad_landings import landing_context
+    ctx = landing_context(slug)
+    page = env["http"].get(f"/l/{slug}").text
+    assert 'id="teach"' in page
+    import html as _h
+    assert _h.escape(ctx["teach_t"], quote=True) in page or ctx["teach_t"] in page
+    assert _h.escape(ctx["teach_example"][0], quote=True) in page
+
+
+@pytest.mark.parametrize("lang,phrase", [("ru", "Научите бота"), ("en", "Teach it"), ("es", "Enséñele"), ("ca", "Ensenyeu")])
+def test_main_landing_has_teach_section(env, lang, phrase):
+    assert phrase in env["http"].get(f"/?lang={lang}").text
