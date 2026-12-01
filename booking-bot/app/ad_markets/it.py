@@ -72,7 +72,7 @@ LANDINGS: dict[str, dict] = {
                      ("💬 WhatsApp, Instagram e sito", "Un link per la bio di Instagram e Google Maps, e un pulsante sul tuo sito."),
                      ("🌍 Nella lingua della cliente", "Italiano, inglese, tedesco, francese, spagnolo… risponde nella lingua in cui le scrivono."),
                      ("🔔 Avviso per ogni appuntamento", "Ti arriva subito su Telegram, con nome, telefono e servizio.")],
-        "faq": [("Funziona con la mia agenda attuale?", "Oggi funziona con l'agenda di CitaFox e stiamo collegando Google Calendar e i gestionali più usati dai saloni. Se ne usi un altro, dicci quale.")],
+        "faq": [("Funziona con la mia agenda attuale?", "Sì, con Google Calendar: ogni prenotazione compare nel tuo calendario e i tuoi eventi bloccano quell'orario. Se usi un altro gestionale, dicci quale: è il prossimo che colleghiamo.")],
     },
     "it-studi-dentistici": {
         "lang": "it", "niche": "dental",
@@ -92,7 +92,7 @@ LANDINGS: dict[str, dict] = {
                      ("🛡️ Fondi e assicurazioni", "Chiede se il paziente ha un fondo integrativo o un'assicurazione e con quali sei convenzionato."),
                      ("🚑 Sicurezza", "Non fa diagnosi. Davanti a sintomi gravi indica di chiamare il 112."),
                      ("📞 Anche al telefono", "Con il piano Tutto incluso risponde alle chiamate con voce naturale.")],
-        "faq": [("Si integra con il gestionale del mio studio?", "Oggi funziona con l'agenda di CitaFox e stiamo collegando Google Calendar e i gestionali più usati dagli studi dentistici. Dicci quale usi e gli diamo priorità.")],
+        "faq": [("Si integra con il gestionale del mio studio?", "Sì, con Google Calendar: ogni prenotazione compare nel tuo calendario e i tuoi eventi bloccano quell'orario. Se usi un altro gestionale, dicci quale: è il prossimo che colleghiamo.")],
     },
     "it-fisioterapisti": {
         "lang": "it", "niche": "massage",

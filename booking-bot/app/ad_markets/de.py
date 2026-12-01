@@ -69,7 +69,7 @@ LANDINGS: dict[str, dict] = {
                      ("💬 WhatsApp, Instagram und Website", "Ein Link für Ihre Instagram-Bio und Google Maps und ein Button für Ihre Website."),
                      ("🌍 In der Sprache der Kundin", "Deutsch, Englisch, Türkisch, Russisch… er antwortet in der Sprache, in der man ihm schreibt."),
                      ("🔔 Benachrichtigung bei jedem Termin", "Kommt sofort in Ihr Telegram, mit Name, Telefonnummer und Leistung.")],
-        "faq": [("Funktioniert das mit meinem jetzigen Terminkalender?", "Aktuell arbeitet CitaFox mit dem eigenen Kalender. Google Kalender und gängige Salon-Software binden wir gerade an. Nutzen Sie ein anderes Programm, sagen Sie uns welches.")],
+        "faq": [("Funktioniert das mit meinem jetzigen Terminkalender?", "Ja, mit Google Kalender: Jede Buchung erscheint in Ihrem Kalender, und Ihre eigenen Termine blockieren diese Zeit. Nutzen Sie andere Software, sagen Sie uns welche – die binden wir als Nächstes an.")],
     },
     "de-zahnarztpraxen": {
         "lang": "de", "niche": "dental",

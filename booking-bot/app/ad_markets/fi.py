@@ -69,7 +69,7 @@ LANDINGS: dict[str, dict] = {
                      ("💬 WhatsApp, Instagram ja verkkosivut", "Yksi linkki Instagramin bioon ja Google Mapsiin sekä painike verkkosivuillesi."),
                      ("🌍 Asiakkaan omalla kielellä", "Suomi, ruotsi, englanti, venäjä… vastaa sillä kielellä, jolla asiakas kirjoittaa."),
                      ("🔔 Ilmoitus jokaisesta varauksesta", "Tulee heti Telegramiisi: nimi, puhelinnumero ja palvelu.")],
-        "faq": [("Toimiiko se nykyisen ajanvarauskalenterini kanssa?", "Tällä hetkellä se toimii CitaFoxin omalla kalenterilla, ja olemme liittämässä Google-kalenteria ja kampaamoissa yleisimpiä ajanvarausohjelmia. Jos käytät jotain muuta, kerro meille mitä.")],
+        "faq": [("Toimiiko se nykyisen ajanvarauskalenterini kanssa?", "Kyllä, Google-kalenterin kanssa: jokainen varaus näkyy kalenterissasi ja omat tapahtumasi varaavat ajan. Jos käytät muuta ohjelmaa, kerro mikä: liitämme sen seuraavaksi.")],
     },
     "fi-hammaslaakarit": {
         "lang": "fi", "niche": "dental",

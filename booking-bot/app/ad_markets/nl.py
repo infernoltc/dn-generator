@@ -78,7 +78,7 @@ LANDINGS = {
                      ("💬 WhatsApp, Instagram en website", "Eén link voor uw Instagram-bio en Google Maps, en een knop op uw website."),
                      ("🌍 In de taal van de klant", "Nederlands, Engels, Duits, Turks, Pools… antwoordt in de taal waarin de klant schrijft."),
                      ("🔔 Melding van elke afspraak", "Direct in uw Telegram, met naam, telefoonnummer en behandeling.")],
-        "faq": [("Werkt het met mijn huidige agenda?", "Nu werkt het met de eigen agenda van CitaFox. We zijn bezig Google Calendar en de meest gebruikte salonsoftware te koppelen. Gebruikt u iets anders, laat het ons weten.")],
+        "faq": [("Werkt het met mijn huidige agenda?", "Ja, met Google Agenda: elke afspraak verschijnt in uw agenda en uw eigen afspraken blokkeren die tijd. Gebruikt u andere software, laat ons weten welke: die koppelen we als volgende.")],
     },
     "nl-tandartspraktijken": {
         "lang": "nl", "niche": "dental",

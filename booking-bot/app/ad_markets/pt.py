@@ -79,7 +79,7 @@ LANDINGS = {
                      ("🌍 Na língua da cliente", "Português, inglês, espanhol, francês… responde na língua em que lhe escrevem."),
                      ("🔔 Aviso de cada marcação", "Chega-lhe ao Telegram no momento, com nome, telefone e serviço.")],
         "faq": [("Funciona com a minha agenda atual?",
-                 "Hoje funciona com a agenda própria do CitaFox e estamos a ligar o Google Calendar e os programas mais usados em salões. Se usa outro, diga-nos qual.")],
+                 "Sim, com o Google Calendar: cada marcação aparece no seu calendário e os seus eventos bloqueiam esse horário. Se usa outro programa, diga-nos qual: é o próximo que vamos ligar.")],
     },
     "pt-clinicas-dentarias": {
         "lang": "pt", "niche": "dental",
@@ -100,7 +100,7 @@ LANDINGS = {
                      ("🚑 Segurança", "Não faz diagnósticos. Perante sintomas graves indica ligar para o 112."),
                      ("📞 Também por telefone", "Com o plano Tudo incluído atende chamadas com voz natural.")],
         "faq": [("Integra com o programa de gestão da minha clínica?",
-                 "Estamos a ligar o Google Calendar e os programas mais usados em clínicas dentárias. Diga-nos qual usa e damos-lhe prioridade.")],
+                 "Sim, com o Google Calendar: cada marcação aparece no seu calendário e os seus eventos bloqueiam esse horário. Se usa outro programa, diga-nos qual: é o próximo que vamos ligar.")],
     },
     "pt-fisioterapia": {
         "lang": "pt", "niche": "massage",

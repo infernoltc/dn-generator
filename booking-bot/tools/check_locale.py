@@ -77,7 +77,7 @@ def main(code: str) -> int:
         except Exception as e:  # noqa: BLE001
             errors.append(f"legal_sections({page!r}): {e!r}")
             continue
-        en = legal.sections("en", page, c)
+        en = legal._sections("en", page, c)
         if len(secs) != len(en):
             errors.append(f"legal_sections({page!r}): {len(secs)} разделов, в en {len(en)}")
         for i, (h, ps) in enumerate(secs):

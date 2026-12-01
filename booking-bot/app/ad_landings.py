@@ -93,7 +93,7 @@ LANDINGS: dict[str, dict] = {
                      ("💬 WhatsApp, Instagram y web", "Un enlace para la bio de Instagram y Google Maps, y un botón en su web."),
                      ("🌍 En el idioma de la clienta", "Español, catalán, inglés, ruso, alemán… responde en el idioma en que le escriben."),
                      ("🔔 Aviso de cada cita", "Le llega a su Telegram al momento, con nombre, teléfono y servicio.")],
-        "faq": [("¿Funciona con mi agenda actual?", "Hoy funciona con la agenda propia de CitaFox y estamos conectando Google Calendar y los programas más usados en salones. Si usa otro, díganos cuál.")],
+        "faq": [("¿Funciona con mi agenda actual?", "Sí, con Google Calendar: cada cita del bot aparece en su calendario y sus propios eventos bloquean ese hueco. Si trabaja con otro programa, díganos cuál: es el siguiente que conectaremos.")],
     },
     "barberias": {
         "lang": "es", "niche": "barber",
@@ -236,7 +236,7 @@ LANDINGS: dict[str, dict] = {
                      ("📞 Answers your phone", "Forward missed or after-hours calls and it picks up with a natural voice."),
                      ("🗣️ English and Spanish", "And any other language your clients speak."),
                      ("🔔 Instant alerts", "Every new booking lands on your phone the moment it's made.")],
-        "faq": [("Does it work with my booking software?", "Today it uses CitaFox's own calendar, and we're connecting Google Calendar and the most popular salon tools. Tell us which one you use.")],
+        "faq": [("Does it work with my booking software?", "Yes, with Google Calendar: every booking shows up in your calendar and your own events block that time. If you use other booking software, tell us which one: it's next on our list.")],
     },
     "us-dental": {
         "lang": "en", "niche": "dental", "currency": "USD", "prices": {"basic": 49, "pro": 129, "voice": 249},

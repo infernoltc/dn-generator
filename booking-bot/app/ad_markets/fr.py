@@ -78,7 +78,7 @@ LANDINGS = {
                      ("💬 WhatsApp, Instagram et site web", "Un lien pour la bio Instagram et Google Maps, et un bouton sur votre site."),
                      ("🌍 Dans la langue de la cliente", "Français, néerlandais, anglais, allemand, arabe… il répond dans la langue du message."),
                      ("🔔 Alerte à chaque rendez-vous", "Elle arrive aussitôt sur votre Telegram, avec nom, téléphone et prestation.")],
-        "faq": [("Est-ce que ça marche avec mon agenda actuel ?", "Aujourd'hui, il fonctionne avec l'agenda intégré de CitaFox, et nous sommes en train de connecter Google Agenda et les logiciels de réservation les plus utilisés en salon. Si vous en utilisez un autre, dites-nous lequel.")],
+        "faq": [("Est-ce que ça marche avec mon agenda actuel ?", "Oui, avec Google Agenda : chaque rendez-vous apparaît dans votre agenda et vos propres événements bloquent le créneau. Si vous utilisez un autre logiciel, dites-nous lequel : c'est le prochain que nous connecterons.")],
     },
     "fr-cabinets-dentaires": {
         "lang": "fr", "niche": "dental",

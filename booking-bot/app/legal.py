@@ -75,10 +75,56 @@ PLACEHOLDER = {"es": "[completar]", "en": "[to be completed]", "ru": "[запо�
 EXTRA_SECTIONS: dict = {}
 
 
+# Раздел о данных Google (обязателен для проверки OAuth-приложения в Google, требование Limited Use)
+GOOGLE_DATA = {
+    "es": ("Datos de Google Calendar", [
+        "Si un negocio conecta su Google Calendar, CitaFox solo accede a los eventos de ese calendario: los lee para saber qué horas están ocupadas y crea, cambia o elimina los eventos de las citas hechas a través del asistente. No leemos otros datos de la cuenta de Google, salvo la dirección de correo para mostrar qué calendario está conectado.",
+        "No vendemos estos datos, no los usamos para publicidad ni para entrenar modelos de IA y no se los mostramos a personas, salvo que el negocio nos lo pida para darle soporte o lo exija la ley. El negocio puede desconectar el calendario en cualquier momento en su panel o en myaccount.google.com/permissions.",
+        "El uso y la transferencia por parte de CitaFox de la información recibida de las API de Google se ajustan a la Política de datos de usuario de los servicios de API de Google, incluidos los requisitos de uso limitado."]),
+    "en": ("Google Calendar data", [
+        "If a business connects its Google Calendar, CitaFox only accesses that calendar's events: it reads them to know which times are busy and creates, updates or deletes the events for bookings made through the assistant. We read no other Google account data, except the email address to show which calendar is connected.",
+        "We do not sell this data, do not use it for advertising or to train AI models, and no person reads it unless the business asks us to for support or the law requires it. The business can disconnect the calendar at any time in its dashboard or at myaccount.google.com/permissions.",
+        "CitaFox's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements."]),
+    "ru": ("Данные Google Календаря", [
+        "Если бизнес подключает свой Google Календарь, CitaFox получает доступ только к событиям этого календаря: читает их, чтобы знать, какое время занято, и создаёт, меняет или удаляет события записей, сделанных через ассистента. Других данных аккаунта Google мы не читаем, кроме адреса почты, чтобы показать, какой календарь подключён.",
+        "Мы не продаём эти данные, не используем их для рекламы и обучения моделей ИИ, и их не читают люди, кроме случаев, когда бизнес сам просит нас помочь или этого требует закон. Бизнес может отключить календарь в любой момент в кабинете или на myaccount.google.com/permissions.",
+        "Использование и передача CitaFox информации, полученной через API Google, соответствуют Политике в отношении пользовательских данных сервисов Google API, включая требования ограниченного использования (Limited Use)."]),
+    "de": ("Daten aus Google Kalender", [
+        "Verbindet ein Unternehmen seinen Google Kalender, greift CitaFox nur auf die Termine dieses Kalenders zu: Es liest sie, um belegte Zeiten zu erkennen, und erstellt, ändert oder löscht die Termine für Buchungen über den Assistenten. Weitere Daten des Google-Kontos lesen wir nicht, außer der E-Mail-Adresse, um anzuzeigen, welcher Kalender verbunden ist.",
+        "Wir verkaufen diese Daten nicht, nutzen sie weder für Werbung noch zum Training von KI-Modellen, und kein Mensch liest sie, es sei denn, das Unternehmen bittet uns um Support oder das Gesetz verlangt es. Das Unternehmen kann den Kalender jederzeit im Dashboard oder unter myaccount.google.com/permissions trennen.",
+        "Die Nutzung und Weitergabe von Informationen, die CitaFox über Google-APIs erhält, entspricht der Google API Services User Data Policy, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use)."]),
+    "nl": ("Gegevens uit Google Agenda", [
+        "Als een bedrijf zijn Google Agenda koppelt, heeft CitaFox alleen toegang tot de afspraken in die agenda: het leest ze om te zien welke tijden bezet zijn en maakt, wijzigt of verwijdert de afspraken die via de assistent zijn geboekt. Andere gegevens van het Google-account lezen we niet, behalve het e-mailadres om te tonen welke agenda gekoppeld is.",
+        "We verkopen deze gegevens niet, gebruiken ze niet voor advertenties of om AI-modellen te trainen, en geen mens leest ze, tenzij het bedrijf ons om support vraagt of de wet het vereist. Het bedrijf kan de agenda altijd ontkoppelen in het dashboard of via myaccount.google.com/permissions.",
+        "Het gebruik en de overdracht door CitaFox van informatie die via Google API's wordt ontvangen, voldoen aan het Google API Services User Data Policy, inclusief de vereisten voor beperkt gebruik (Limited Use)."]),
+    "fi": ("Google-kalenterin tiedot", [
+        "Jos yritys yhdistää Google-kalenterinsa, CitaFox käyttää vain kalenterin tapahtumia: se lukee ne nähdäkseen varatut ajat sekä luo, muuttaa tai poistaa avustajan kautta tehtyjen varausten tapahtumat. Muita Google-tilin tietoja emme lue, paitsi sähköpostiosoitteen, jotta näytämme, mikä kalenteri on yhdistetty.",
+        "Emme myy näitä tietoja emmekä käytä niitä mainontaan tai tekoälymallien kouluttamiseen, eikä niitä lue kukaan, ellei yritys pyydä tukea tai laki sitä edellytä. Yritys voi katkaista kalenterin yhteyden milloin tahansa hallintapaneelista tai osoitteessa myaccount.google.com/permissions.",
+        "CitaFoxin Google-rajapinnoista saamien tietojen käyttö ja siirto noudattavat Google API Services User Data Policya, mukaan lukien rajoitetun käytön (Limited Use) vaatimukset."]),
+    "fr": ("Données de Google Agenda", [
+        "Si un établissement connecte son Google Agenda, CitaFox accède uniquement aux événements de cet agenda : il les lit pour savoir quels créneaux sont occupés et crée, modifie ou supprime les événements des rendez-vous pris via l'assistant. Nous ne lisons aucune autre donnée du compte Google, sauf l'adresse e-mail pour indiquer quel agenda est connecté.",
+        "Nous ne vendons pas ces données, ne les utilisons ni pour la publicité ni pour entraîner des modèles d'IA, et personne ne les lit, sauf si l'établissement nous le demande pour une assistance ou si la loi l'exige. L'établissement peut déconnecter l'agenda à tout moment depuis son tableau de bord ou sur myaccount.google.com/permissions.",
+        "L'utilisation et le transfert par CitaFox des informations reçues des API Google respectent la Google API Services User Data Policy, y compris les exigences d'utilisation limitée (Limited Use)."]),
+    "it": ("Dati di Google Calendar", [
+        "Se un'attività collega il proprio Google Calendar, CitaFox accede solo agli eventi di quel calendario: li legge per sapere quali orari sono occupati e crea, modifica o elimina gli eventi delle prenotazioni fatte tramite l'assistente. Non leggiamo altri dati dell'account Google, tranne l'indirizzo e-mail per mostrare quale calendario è collegato.",
+        "Non vendiamo questi dati, non li usiamo per pubblicità né per addestrare modelli di IA, e nessuna persona li legge, salvo richiesta di assistenza dell'attività o obbligo di legge. L'attività può scollegare il calendario in qualsiasi momento dal pannello o da myaccount.google.com/permissions.",
+        "L'uso e il trasferimento da parte di CitaFox delle informazioni ricevute dalle API di Google rispettano la Google API Services User Data Policy, inclusi i requisiti di uso limitato (Limited Use)."]),
+    "pt": ("Dados do Google Calendar", [
+        "Se um negócio ligar o seu Google Calendar, o CitaFox acede apenas aos eventos desse calendário: lê-os para saber que horários estão ocupados e cria, altera ou elimina os eventos das marcações feitas através do assistente. Não lemos outros dados da conta Google, exceto o endereço de e-mail para mostrar que calendário está ligado.",
+        "Não vendemos estes dados, não os usamos para publicidade nem para treinar modelos de IA, e nenhuma pessoa os lê, salvo pedido de apoio do negócio ou obrigação legal. O negócio pode desligar o calendário a qualquer momento no painel ou em myaccount.google.com/permissions.",
+        "A utilização e a transferência pelo CitaFox de informações recebidas das API Google cumprem a Google API Services User Data Policy, incluindo os requisitos de utilização limitada (Limited Use)."]),
+}
+
+
 def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
     """Текст страницы: [(заголовок, [абзацы])]. c — реквизиты компании."""
-    if lang in EXTRA_SECTIONS:
-        return EXTRA_SECTIONS[lang](page, c)
+    result = EXTRA_SECTIONS[lang](page, c) if lang in EXTRA_SECTIONS else _sections(lang, page, c)
+    if page == "privacy":
+        result = list(result) + [GOOGLE_DATA.get(lang) or GOOGLE_DATA["en"]]
+    return result
+
+
+def _sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
     n, tid, addr, mail, ctry = c["name"], c["tax_id"], c["address"], c["email"], c["country"]
     if lang == "es":
         return {

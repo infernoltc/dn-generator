@@ -47,3 +47,10 @@ def test_dashboard_in_german(env):  # noqa: F811
     signup(http)
     page = http.get("/app/channels?lang=de").text
     assert t("ch_fwd", "de") in page
+
+
+@pytest.mark.parametrize("code", ["es", "en", "ru"] + NEW)
+def test_privacy_has_google_limited_use(env, code):  # noqa: F811
+    page = env["http"].get(f"/privacy?lang={code}").text
+    assert "Limited Use" in page or "uso limitado" in page
+    assert "myaccount.google.com/permissions" in page
