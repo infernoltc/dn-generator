@@ -360,7 +360,10 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         except SignupError as e:
             return render(request, "signup.html", {**ctx, "error": t(f"err_{e}", lang)}, lang, 400)
         log.info("signup tenant=%s niche=%s country=%s", tenant.id, niche, country)
-        await send_verify_email(request, repo.user(user_id), tenant)
+        if settings.skip_email_verification:
+            repo.mark_verified(user_id)  # тестовый режим без почты
+        else:
+            await send_verify_email(request, repo.user(user_id), tenant)
         return set_login(RedirectResponse("/app/settings?welcome=1", status_code=303), user_id)
 
     @app.get("/login", response_class=HTMLResponse)

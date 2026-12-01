@@ -156,3 +156,21 @@ def test_old_database_is_migrated(tmp_path):
     db = Database(path)
     row = db.one("SELECT email_verified_at, session_version FROM users WHERE id='u1'")
     assert row["email_verified_at"] is None and row["session_version"] == 0
+
+
+def test_test_mode_skips_email_verification(tmp_path):
+    from fastapi.testclient import TestClient
+    from app.config import Settings
+    from app.db import Database
+    from app.mailer import Mailer
+    from app.server import create_app
+    from conftest import FakeClient
+    mailer = Mailer(host="")
+    app = create_app(settings=Settings(secret_key="t", insecure_cookies="1", skip_email_verification="1",
+                                       operator_emails="boss@citabot.example"),
+                     db=Database(":memory:"), client=FakeClient(), mailer=mailer)
+    http = TestClient(app, follow_redirects=False)
+    signup(http, email="boss@citabot.example", name="HQ", niche="other")
+    assert mailer.outbox == []  # письмо не отправлялось
+    assert app.state.repo.user_by_email("boss@citabot.example")["email_verified_at"]
+    assert http.get("/ops").status_code == 200  # оператор сразу получает панель

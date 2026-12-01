@@ -250,6 +250,8 @@ class Settings:
     company_country: str = _env("COMPANY_COUNTRY", "España")
     # Email-адреса операторов платформы (через запятую) — им доступна панель /ops
     operator_emails: str = _env("OPERATOR_EMAILS")
+    # Тестовый запуск без почтового сервиса: email считается подтверждённым сразу. Не для боевого режима.
+    skip_email_verification: str = _env("SKIP_EMAIL_VERIFICATION")
     # Выключить защищённые cookie (только для локального запуска по http)
     insecure_cookies: str = _env("INSECURE_COOKIES", "")
 

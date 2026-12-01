@@ -104,6 +104,8 @@ def check_public(settings) -> None:
 
 
 def check_misc(settings) -> None:
+    if settings.skip_email_verification:
+        report(WARN, "SKIP_EMAIL_VERIFICATION", "тестовый режим: email не проверяется — выключите перед боевым запуском")
     if settings.insecure_cookies:
         report(FAIL, "INSECURE_COOKIES", "включено — на сервере с https его нужно выключить")
     report(OK if settings.operator_emails else WARN, "OPERATOR_EMAILS",
