@@ -323,3 +323,16 @@ def test_widget_and_pages_render(env):
         assert http.get(path).status_code == 200, path
     for lang in ["ru", "en", "es"]:
         assert http.get(f"/app?lang={lang}").status_code == 200
+
+
+def test_channels_page_explains_call_forwarding(env):
+    http, repo = env["http"], env["repo"]
+    signup(http)
+    tenant = repo.by_slug("nails-by-ana")
+    page = http.get("/app/channels").text
+    assert 'id="call-forwarding"' in page
+    assert "**67*" in page and "##002#" in page
+    repo.set(tenant.id, voice_number="+34911222333")
+    page = http.get("/app/channels").text
+    assert "**67*+34911222333#" in page
+    assert "**61*+34911222333**20#" in page

@@ -65,4 +65,24 @@
   <p class="muted small">{{ t('ch_wa_d') }}</p>
   <p class="small">{{ t('ch_wa_status', wa=(tenant.wa_phone_number_id and '✓') or t('not_connected'), voice=tenant.voice_number or t('not_connected')) }}</p>
 </div>
+
+{% set fwd = tenant.voice_number or t('ch_fwd_placeholder') %}
+<div class="card" id="call-forwarding">
+  <h2>📞 {{ t('ch_fwd') }}</h2>
+  <p class="muted small">{{ t('ch_fwd_d') }}</p>
+  {% if tenant.voice_number %}
+    <p>{{ t('ch_fwd_number') }} <b>{{ tenant.voice_number }}</b></p>
+  {% else %}
+    <p class="small">{{ t('ch_fwd_no_number') }}</p>
+  {% endif %}
+  <p class="small"><b>{{ t('ch_fwd_codes') }}</b></p>
+  <ul class="small">
+    <li>{{ t('ch_fwd_busy') }}: <code>**67*{{ fwd }}#</code></li>
+    <li>{{ t('ch_fwd_noanswer') }}: <code>**61*{{ fwd }}**20#</code></li>
+    <li>{{ t('ch_fwd_unreach') }}: <code>**62*{{ fwd }}#</code></li>
+    <li>{{ t('ch_fwd_all') }}: <code>**21*{{ fwd }}#</code> · {{ t('ch_fwd_all_off') }} <code>##21#</code></li>
+    <li>{{ t('ch_fwd_cancel') }}: <code>##002#</code></li>
+  </ul>
+  <p class="muted small">{{ t('ch_fwd_note') }}</p>
+</div>
 {% endblock %}
