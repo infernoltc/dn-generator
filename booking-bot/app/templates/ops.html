@@ -1,7 +1,7 @@
 {% extends "_base.html" %}
 {% block title %}{{ t('ops_title') }} · CitaBot{% endblock %}
 {% block content %}
-<h1>🛠 {{ t('ops_title') }}</h1>
+<div class="row" style="justify-content:space-between"><h1>🛠 {{ t('ops_title') }}</h1><a class="btn ghost sm" href="/ops/platform">⚙️ Настройки платформы</a></div>
 <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
   <div class="card"><div class="stat">{{ stats.total }}</div><div class="muted small">{{ t('ops_businesses') }} · {{ t('ops_total') }}</div></div>
   <div class="card"><div class="stat">{{ stats.trial_active }}</div><div class="muted small">{{ t('ops_trials') }}</div></div>

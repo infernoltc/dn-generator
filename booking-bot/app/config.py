@@ -208,6 +208,7 @@ def _env(name: str, default: str = ""):
 
 @dataclass
 class Settings:
+    anthropic_api_key: str = _env("ANTHROPIC_API_KEY")
     model: str = _env("BOT_MODEL", "claude-opus-5-5")
     effort: str = _env("BOT_EFFORT", "low")
     db_path: str = _env("DB_PATH", str(BASE_DIR / "data" / "citabot.sqlite3"))
@@ -256,6 +257,8 @@ class Settings:
     skip_email_verification: str = _env("SKIP_EMAIL_VERIFICATION")
     # Выключить защищённые cookie (только для локального запуска по http)
     insecure_cookies: str = _env("INSECURE_COOKIES", "")
+    # Одноразовая ссылка первой настройки /setup?token=… (создаётся при установке сервера)
+    setup_token: str = _env("SETUP_TOKEN")
 
 
 def load_settings() -> Settings:

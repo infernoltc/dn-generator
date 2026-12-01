@@ -27,8 +27,8 @@ def report(status: str, name: str, detail: str = "") -> None:
 
 def check_claude(settings) -> None:
     try:
-        import anthropic
-        client = anthropic.Anthropic()
+        from .platform import LazyClaude
+        client = LazyClaude(settings)  # ключ из .env или из «Настроек платформы»
         r = client.messages.create(
             model=settings.model, max_tokens=1024, output_config={"effort": "low"},
             messages=[{"role": "user", "content": "Reply with exactly: OK"}],
@@ -124,6 +124,12 @@ def main() -> int:
     parser.add_argument("--skip-claude", action="store_true")
     args = parser.parse_args()
     settings = load_settings()
+    try:  # значения, заданные оператором на сайте (/ops/platform), поверх .env
+        from .db import Database
+        from .platform import PlatformConfig
+        PlatformConfig(Database(settings.db_path), settings)
+    except Exception as e:  # noqa: BLE001
+        print(f"(настройки из базы не прочитаны: {e})")
     print("Проверка CitaBot\n")
     check_misc(settings)
     check_public(settings)

@@ -1,0 +1,40 @@
+{% extends "_base.html" %}
+{% block title %}Настройки платформы · CitaBot{% endblock %}
+{% block content %}
+<p><a href="/ops">{{ t('ops_back') }}</a></p>
+<h1>⚙️ Настройки платформы</h1>
+{% if flash == 'setup' %}<div class="banner">Готово: вы администратор платформы. Проверьте ключ Claude ниже, затем откройте «Проверить бота».</div>{% endif %}
+{% if claude_status == 'ok' %}<div class="banner">✅ Ключ Claude работает.</div>
+{% elif claude_status %}<div class="banner err">❌ Ключ Claude не принят: {{ claude_status }}</div>{% endif %}
+<form method="post" action="/ops/platform">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="card">
+    <h2>🤖 Claude</h2>
+    <label>Ключ Claude API {% if masked.anthropic_api_key %}<span class="pill">задан {{ masked.anthropic_api_key }}</span>{% else %}<span class="pill">не задан</span>{% endif %}</label>
+    <input type="password" name="anthropic_api_key" placeholder="sk-ant-… (пусто — оставить как есть)" autocomplete="off">
+  </div>
+  <div class="card">
+    <h2>📞 Телефон и SMS (Twilio)</h2>
+    <label>Account SID</label>
+    <input name="twilio_account_sid" value="{{ values.twilio_account_sid }}" placeholder="AC…" autocomplete="off">
+    <label>Auth Token {% if masked.twilio_auth_token %}<span class="pill">задан {{ masked.twilio_auth_token }}</span>{% endif %}</label>
+    <input type="password" name="twilio_auth_token" placeholder="(пусто — оставить как есть)" autocomplete="off">
+    <p class="small muted">В Twilio → номер → Voice: <b>A call comes in</b> — Webhook <code>POST {{ base_url }}/voice/incoming</code>; <b>Call status changes</b> — <code>POST {{ base_url }}/voice/status</code>. SMS (США): <code>POST {{ base_url }}/webhooks/sms</code>. Затем закрепите номер за бизнесом: «🛠 Оператор» → бизнес → «Номера».</p>
+  </div>
+  <div class="card">
+    <h2>👥 Операторы</h2>
+    <label>Email операторов через запятую (каждый регистрируется сам с этим email)</label>
+    <input name="operator_emails" value="{{ values.operator_emails }}">
+  </div>
+  <div class="card">
+    <h2>🏢 Реквизиты для юридических страниц</h2>
+    <label>Компания</label><input name="company_name" value="{{ values.company_name }}">
+    <label>Налоговый номер (NIF/CIF/EIN)</label><input name="company_tax_id" value="{{ values.company_tax_id }}">
+    <label>Адрес</label><input name="company_address" value="{{ values.company_address }}">
+    <label>Email для обращений</label><input name="company_email" value="{{ values.company_email }}">
+    <label>Страна</label><input name="company_country" value="{{ values.company_country }}">
+    <label>Представитель в ЕС (если компания не из ЕС)</label><input name="company_eu_rep" value="{{ values.company_eu_rep }}">
+  </div>
+  <button class="btn">Сохранить</button>
+</form>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "_base.html" %}
+{% block title %}Первая настройка · CitaBot{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:32px auto">
+  <h1>🚀 Первая настройка</h1>
+  <p class="muted">Создайте аккаунт администратора платформы. Ссылка одноразовая: после сохранения она перестанет работать.</p>
+  {% if error %}<div class="banner err">{{ error }}</div>{% endif %}
+  <form method="post" action="/setup">
+    <input type="hidden" name="token" value="{{ token }}">
+    <label>Ваш email (для входа)</label>
+    <input type="email" name="email" value="{{ email }}" required autocomplete="email">
+    <label>Пароль (минимум 8 символов)</label>
+    <input type="password" name="password" minlength="8" required autocomplete="new-password">
+    <label>Ключ Claude API <span class="muted small">(console.anthropic.com → API Keys, начинается с sk-ant-)</span></label>
+    <input type="password" name="anthropic_api_key" placeholder="sk-ant-…" autocomplete="off">
+    <p class="small muted">Ключ можно добавить и позже: «🛠 Оператор» → «Настройки платформы».</p>
+    <button class="btn" style="width:100%">Сохранить и войти</button>
+  </form>
+</div>
+{% endblock %}

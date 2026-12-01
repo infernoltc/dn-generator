@@ -27,6 +27,7 @@ from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
 from .ad_landings import LANDINGS, landing_context, money
 from . import importer, legal
+from .platform import EDITABLE, SECRET_KEYS, LazyClaude, PlatformConfig, mask
 from .themes import THEMES, css_vars, get_theme
 from .landing_texts import LANDING
 from .mailer import Mailer, render_email
@@ -88,13 +89,12 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                mailer: Mailer | None = None) -> FastAPI:
     settings = settings or load_settings()
     mailer = mailer or Mailer()
-    operators = {e.strip().lower() for e in settings.operator_emails.split(",") if e.strip()}
     db = db or Database(settings.db_path)
+    platform = PlatformConfig(db, settings)  # ключи и реквизиты, заданные оператором на сайте, поверх .env
     repo = TenantRepo(db, trial_days=int(settings.trial_days))
     signer = Signer.from_settings(settings.secret_key)
     if client is None:
-        import anthropic
-        client = anthropic.Anthropic()
+        client = LazyClaude(settings)  # ключ можно поменять в /ops/platform без перезапуска
     runtime = Runtime(db, settings, client)
     sessions = SessionManager(int(settings.session_ttl_minutes))
     voice_jobs: dict[str, asyncio.Task] = {}
@@ -199,6 +199,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         return resp
 
     def is_operator(user: dict | None) -> bool:
+        operators = {e.strip().lower() for e in settings.operator_emails.split(",") if e.strip()}
         return bool(user and user["email"] in operators and user["email_verified_at"])
 
     def app_ctx(request: Request, user: dict, tenant: Tenant) -> dict:
@@ -698,6 +699,44 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                         repo.set(tenant.id, plan=plan)
         return {"ok": True}
 
+    # ------------------------------------------------- first-time setup
+    def setup_open(token: str) -> bool:
+        return bool(settings.setup_token) and not platform.setup_done and \
+            hmac.compare_digest(token.encode(), settings.setup_token.encode())
+
+    @app.get("/setup", response_class=HTMLResponse)
+    def setup_page(request: Request, token: str = ""):
+        if not setup_open(token):
+            raise HTTPException(404, "not found")
+        return render(request, "setup.html", {"token": token, "error": None, "email": ""}, "ru")
+
+    @app.post("/setup", response_class=HTMLResponse)
+    async def setup_submit(request: Request, token: str = Form(""), email: str = Form(""), password: str = Form(""),
+                           anthropic_api_key: str = Form("")):
+        if not auth_limiter.allow("setup:" + client_ip(request)):
+            raise HTTPException(429, "too many attempts")
+        if not setup_open(token):
+            raise HTTPException(404, "not found")
+        existing = repo.user_by_email(email)
+        if existing:
+            user_id = await asyncio.to_thread(repo.login, email, password)
+            if not user_id:
+                return render(request, "setup.html", {"token": token, "email": email,
+                                                       "error": "Этот email уже есть, пароль не подошёл."}, "ru", 400)
+        else:
+            try:
+                _, user_id = repo.signup(email, password, "CitaBot", "other", "ES", ["es", "en", "ru"], "", "ru")
+            except SignupError as e:
+                msg = {"email": "Проверьте email.", "password": "Пароль — минимум 8 символов."}.get(str(e), "Ошибка.")
+                return render(request, "setup.html", {"token": token, "email": email, "error": msg}, "ru", 400)
+        repo.mark_verified(user_id)
+        platform.add_operator(email.strip())
+        if anthropic_api_key.strip():
+            platform.set("anthropic_api_key", anthropic_api_key)
+        platform.set("setup_done", "1")  # ссылка больше не работает
+        repo.log_ops(email.strip().lower(), None, "setup", "first operator")
+        return set_login(RedirectResponse("/ops/platform?flash=setup", status_code=303), user_id)
+
     # ---------------------------------------------------------- operator
     def require_operator(request: Request) -> tuple[dict, Tenant]:
         user, tenant = require(request)
@@ -713,6 +752,50 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                                              "rows": repo.list_for_ops(q, plan), "q": q, "plan_filter": plan,
                                              "plans": ["trial", "basic", "pro", "voice", "expired", "demo"],
                                              "log": repo.ops_log(limit=20)}, lang)
+
+    def check_claude_key() -> str:
+        """Короткий запрос к Claude с текущим ключом: 'ok' или текст ошибки."""
+        try:
+            client.models.list(limit=1)
+            return "ok"
+        except AttributeError:
+            return "ok"  # тестовый клиент
+        except Exception as e:  # noqa: BLE001 — показываем оператору как есть
+            return f"{type(e).__name__}: {e}"[:200]
+
+    def platform_ctx(request: Request, user: dict, tenant: Tenant, claude_status: str | None = None) -> dict:
+        values = {k: getattr(settings, k, "") for k in EDITABLE}
+        return {**app_ctx(request, user, tenant), "values": values, "secret_keys": SECRET_KEYS,
+                "masked": {k: mask(values[k]) for k in SECRET_KEYS if k in values},
+                "claude_status": claude_status, "base_url": base_url(request)}
+
+    @app.get("/ops/platform", response_class=HTMLResponse)
+    def ops_platform(request: Request):
+        user, tenant = require_operator(request)
+        return render(request, "ops_platform.html", platform_ctx(request, user, tenant), ui_lang(request, tenant))
+
+    @app.post("/ops/platform", response_class=HTMLResponse)
+    async def ops_platform_save(request: Request):
+        user, tenant = require_operator(request)
+        await check_csrf(request, user)
+        form = await request.form()
+        changed = []
+        for key in EDITABLE:
+            if key not in form:
+                continue
+            value = str(form.get(key, "")).strip()[:2000]
+            if key in SECRET_KEYS and not value:
+                continue  # пустое поле секрета = оставить как было
+            if key == "operator_emails" and user["email"] not in [e.strip().lower() for e in value.split(",")]:
+                value = ",".join([user["email"]] + [e for e in value.split(",") if e.strip()])  # себя не удалить
+            if value != getattr(settings, key, ""):
+                platform.set(key, value)
+                changed.append(key)
+        if changed:
+            repo.log_ops(user["email"], None, "platform", ", ".join(changed))
+        status = await asyncio.to_thread(check_claude_key) if "anthropic_api_key" in changed else None
+        return render(request, "ops_platform.html", platform_ctx(request, user, tenant, status),
+                      ui_lang(request, tenant))
 
     @app.get("/ops/t/{tenant_id}", response_class=HTMLResponse)
     def ops_tenant(tenant_id: str, request: Request):
