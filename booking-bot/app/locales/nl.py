@@ -444,3 +444,6 @@ def legal_sections(page: str, c: dict) -> list[tuple[str, list[str]]]:
 
 # Тарифы для США и переключатель региона на главной
 LANDING.update({'region_eu': 'Europa', 'region_us': 'VS', 'p1_t_us': 'Chat', 'p1_us': 'Websitechat en boekingslink, sms, WhatsApp · directe meldingen bij elke afspraak', 'p2_t_us': 'Telefoon + chat', 'p2_us': 'Alles uit Chat + beantwoordt uw oproepen 24/7 (300 min inbegrepen)', 'p3_t_us': 'Meerdere vestigingen', 'p3_us': 'Alles uit Telefoon + chat, tot 3 vestigingen, 1.000 min, voorrangssupport', 'price_note_us': 'Plus eventuele sales tax. Altijd opzegbaar.'})
+
+# Google Календарь (страница «Каналы»)
+UI.update({'cal_t': 'Google Agenda', 'cal_d': 'Afspraken van de bot verschijnen meteen in uw Google Agenda, en uw eigen afspraken daar telt de bot als bezet. Een afspraak met de naam van een medewerker in de titel blokkeert alleen die persoon; elke andere afspraak blokkeert iedereen.', 'cal_connect': 'Google Agenda koppelen', 'cal_connected': 'Gekoppeld: {email}', 'cal_disconnect': 'Ontkoppelen', 'cal_off': 'Binnenkort: de koppeling met Google Agenda wordt nog ingericht.', 'cal_err': 'Google Agenda kon niet worden gekoppeld. Probeer het opnieuw en geef toegang tot de agenda.'})

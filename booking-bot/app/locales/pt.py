@@ -443,3 +443,6 @@ def legal_sections(page: str, c: dict) -> list[tuple[str, list[str]]]:
 
 # Тарифы для США и переключатель региона на главной
 LANDING.update({'region_eu': 'Europa', 'region_us': 'EUA', 'p1_t_us': 'Chat', 'p1_us': 'Chat no site e ligação de marcação, SMS, WhatsApp · alertas imediatos de cada marcação', 'p2_t_us': 'Telefone + chat', 'p2_us': 'Tudo do Chat + atende as suas chamadas 24/7 (300 min incluídos)', 'p3_t_us': 'Vários locais', 'p3_us': 'Tudo do Telefone + chat, até 3 locais, 1000 min, suporte prioritário', 'price_note_us': 'Acresce o imposto sobre vendas aplicável. Cancele quando quiser.'})
+
+# Google Календарь (страница «Каналы»)
+UI.update({'cal_t': 'Google Calendar', 'cal_d': 'As marcações do bot aparecem logo no seu Google Calendar, e o bot considera os seus próprios eventos como tempo ocupado. Um evento com o nome de um profissional no título bloqueia só essa pessoa; qualquer outro bloqueia todos.', 'cal_connect': 'Ligar Google Calendar', 'cal_connected': 'Ligado: {email}', 'cal_disconnect': 'Desligar', 'cal_off': 'Em breve: a ligação ao Google Calendar ainda está a ser configurada.', 'cal_err': 'Não foi possível ligar o Google Calendar. Tente novamente e permita o acesso ao calendário.'})

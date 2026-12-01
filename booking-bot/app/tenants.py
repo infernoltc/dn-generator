@@ -116,6 +116,9 @@ class Tenant:
     updated_at: str
     source: str | None = None
     notify_email: int = 1
+    gcal_refresh_token: str | None = None
+    gcal_email: str | None = None
+    gcal_calendar_id: str | None = None
 
     @property
     def currency(self) -> str:
@@ -348,7 +351,8 @@ class TenantRepo:
 
     ALLOWED_FIELDS = {"ui_lang", "plan", "trial_ends_at", "stripe_customer_id", "stripe_subscription_id",
                       "telegram_token", "telegram_secret", "telegram_username", "owner_link_code",
-                      "owner_tg_chat_id", "voice_number", "wa_phone_number_id", "slug", "notify_email"}
+                      "owner_tg_chat_id", "voice_number", "wa_phone_number_id", "slug", "notify_email",
+                      "gcal_refresh_token", "gcal_email", "gcal_calendar_id"}
 
     def set(self, tenant_id: str, **fields) -> Tenant:
         bad = set(fields) - self.ALLOWED_FIELDS

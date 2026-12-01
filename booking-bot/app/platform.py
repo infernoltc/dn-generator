@@ -11,10 +11,11 @@ from dataclasses import fields
 from .config import Settings
 from .db import Database
 
-SECRET_KEYS = ("anthropic_api_key", "twilio_auth_token", "stripe_secret_key", "stripe_webhook_secret")
+SECRET_KEYS = ("anthropic_api_key", "twilio_auth_token", "stripe_secret_key", "stripe_webhook_secret",
+               "google_client_secret")
 EDITABLE = ("anthropic_api_key", "operator_emails", "twilio_account_sid", "twilio_auth_token",
             "company_name", "company_tax_id", "company_address", "company_email", "company_country",
-            "company_eu_rep")
+            "company_eu_rep", "google_client_id", "google_client_secret")
 
 
 class PlatformConfig:

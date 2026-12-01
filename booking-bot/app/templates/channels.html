@@ -42,6 +42,26 @@
   {% endif %}
 </div>
 
+<div class="card" id="calendar">
+  <h2>📅 {{ t('cal_t') }}</h2>
+  <p class="muted small">{{ t('cal_d') }}</p>
+  {% if error == 'gcal' %}<p class="small err">{{ t('cal_err') }}</p>{% endif %}
+  {% if tenant.gcal_refresh_token %}
+    <form method="post" action="/app/calendar/google/disconnect" class="row">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <span class="pill">✓ {{ t('cal_connected', email=tenant.gcal_email or 'Google') }}</span>
+      <button class="btn sm ghost">{{ t('cal_disconnect') }}</button>
+    </form>
+  {% elif gcal_ready %}
+    <form method="post" action="/app/calendar/google/connect">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn">{{ t('cal_connect') }}</button>
+    </form>
+  {% else %}
+    <p class="small">{{ t('cal_off') }}</p>
+  {% endif %}
+</div>
+
 <div class="card">
   <h2>✉️ {{ t('ch_email') }}</h2>
   <p class="muted small">{{ t('ch_email_d', email=user.email) }}</p>

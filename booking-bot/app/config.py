@@ -251,6 +251,10 @@ class Settings:
     company_country: str = _env("COMPANY_COUNTRY", "España")
     # Представитель в ЕС (ст. 27 GDPR), если продаёт компания не из ЕС: имя/компания, адрес, email
     company_eu_rep: str = _env("COMPANY_EU_REP")
+    # Google Календарь: OAuth-клиент из Google Cloud Console (тип «Веб-приложение»),
+    # адрес возврата https://ДОМЕН/oauth/google/callback
+    google_client_id: str = _env("GOOGLE_CLIENT_ID")
+    google_client_secret: str = _env("GOOGLE_CLIENT_SECRET")
     # Email-адреса операторов платформы (через запятую) — им доступна панель /ops
     operator_emails: str = _env("OPERATOR_EMAILS")
     # Тестовый запуск без почтового сервиса: email считается подтверждённым сразу. Не для боевого режима.

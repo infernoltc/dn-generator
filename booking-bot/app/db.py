@@ -118,7 +118,9 @@ class Database:
     MIGRATIONS = {
         "users": {"email_verified_at": "TEXT", "session_version": "INTEGER NOT NULL DEFAULT 0",
                   "last_login_at": "TEXT"},
-        "tenants": {"source": "TEXT", "notify_email": "INTEGER NOT NULL DEFAULT 1"},  # откуда пришёл бизнес: utm-метки, gclid, рекламный лендинг
+        "tenants": {"source": "TEXT", "notify_email": "INTEGER NOT NULL DEFAULT 1",
+                    "gcal_refresh_token": "TEXT", "gcal_email": "TEXT", "gcal_calendar_id": "TEXT"},
+        "bookings": {"gcal_event_id": "TEXT"},  # откуда пришёл бизнес: utm-метки, gclid, рекламный лендинг
     }
 
     def _migrate(self) -> None:

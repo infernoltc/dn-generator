@@ -443,3 +443,6 @@ def legal_sections(page: str, c: dict) -> list[tuple[str, list[str]]]:
 
 # Тарифы для США и переключатель региона на главной
 LANDING.update({'region_eu': 'Eurooppa', 'region_us': 'Yhdysvallat', 'p1_t_us': 'Chat', 'p1_us': 'Verkkosivun chat ja varauslinkki, tekstiviestit, WhatsApp · ilmoitus heti jokaisesta varauksesta', 'p2_t_us': 'Puhelin + chat', 'p2_us': 'Kaikki Chat-paketista + vastaa puheluihisi 24/7 (300 min sisältyy)', 'p3_t_us': 'Useita toimipisteitä', 'p3_us': 'Kaikki Puhelin + chat -paketista, enintään 3 toimipistettä, 1 000 min, ensisijainen tuki', 'price_note_us': 'Lisäksi mahdollinen myyntivero. Peru milloin tahansa.'})
+
+# Google Календарь (страница «Каналы»)
+UI.update({'cal_t': 'Google-kalenteri', 'cal_d': 'Botin varaukset näkyvät heti Google-kalenterissasi, ja botti pitää siellä olevia omia tapahtumiasi varattuna aikana. Tapahtuma, jonka otsikossa on työntekijän nimi, varaa vain hänet; muut tapahtumat varaavat kaikki.', 'cal_connect': 'Yhdistä Google-kalenteri', 'cal_connected': 'Yhdistetty: {email}', 'cal_disconnect': 'Katkaise yhteys', 'cal_off': 'Tulossa pian: Google-kalenterin yhteyttä viimeistellään.', 'cal_err': 'Google-kalenteria ei voitu yhdistää. Yritä uudelleen ja salli pääsy kalenteriin.'})

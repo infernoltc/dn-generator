@@ -7,6 +7,8 @@ cancel_booking / create_callback.
 """
 from __future__ import annotations
 
+import logging
+
 import secrets
 import sqlite3
 from dataclasses import dataclass
@@ -55,6 +57,9 @@ def normalize_phone(phone: str) -> str:
     return "+" + digits if digits else ""
 
 
+log = logging.getLogger("booking-bot.store")
+
+
 class Store:
     def __init__(self, clinic: Clinic, db: Database | str | Path = ":memory:"):
         """Расписание одного бизнеса. Все запросы ограничены его id (clinic.id)."""
@@ -63,6 +68,7 @@ class Store:
         self._db = self.db.conn
         self._lock = self.db.lock
         self.cid = clinic.id
+        self.calendar = None  # GoogleCalendar бизнеса, если подключён (app/gcal.py)
 
     # ------------------------------------------------------------------ time
     def now(self) -> datetime:
@@ -86,7 +92,13 @@ class Store:
             " AND start < ? AND end > ?",
             (self.cid, staff_id, _utc(day_end), _utc(day_start)),
         ).fetchall()
-        return [(datetime.fromisoformat(r["start"]), datetime.fromisoformat(r["end"])) for r in rows]
+        busy = [(datetime.fromisoformat(r["start"]), datetime.fromisoformat(r["end"])) for r in rows]
+        if self.calendar is not None:
+            try:  # занятость из Google Календаря: событие с именем сотрудника — только у него, иначе у всех
+                busy += [(b0, b1) for b0, b1, who in self.calendar.busy(day_start, day_end) if who in (None, staff_id)]
+            except Exception as e:  # noqa: BLE001 — Google недоступен: записываем по своей базе
+                log.warning("Google Calendar busy failed for %s: %s", self.cid, e)
+        return busy
 
     def _is_open_day(self, day: date) -> bool:
         return day.isoformat() not in self.clinic.closed_dates and bool(self.clinic.hours[WEEKDAYS[day.weekday()]])
@@ -197,7 +209,34 @@ class Store:
                 ),
             )
             self._db.commit()
-        return self.get_booking(booking_id)
+        booking = self.get_booking(booking_id)
+        self._calendar_add(booking)
+        return booking
+
+    # -------------------------------------------------------- Google Календарь
+    def _calendar_add(self, booking: dict) -> None:
+        if self.calendar is None:
+            return
+        try:
+            event_id = self.calendar.add_event(booking, booking["service_name"], booking["staff_name"],
+                                               self.clinic.timezone)
+            with self._lock:
+                self._db.execute("UPDATE bookings SET gcal_event_id=? WHERE clinic_id=? AND id=?",
+                                 (event_id, self.cid, booking["id"]))
+                self._db.commit()
+        except Exception as e:  # noqa: BLE001 — запись уже сделана, календарь — по возможности
+            log.warning("Google Calendar add failed for %s: %s", booking["id"], e)
+
+    def _calendar_delete(self, booking_id: str) -> None:
+        if self.calendar is None:
+            return
+        r = self._db.execute("SELECT gcal_event_id FROM bookings WHERE clinic_id=? AND id=?",
+                             (self.cid, booking_id)).fetchone()
+        if r and r["gcal_event_id"]:
+            try:
+                self.calendar.delete_event(r["gcal_event_id"])
+            except Exception as e:  # noqa: BLE001
+                log.warning("Google Calendar delete failed for %s: %s", booking_id, e)
 
     def _within_hours(self, start: datetime, end: datetime) -> bool:
         if not self._is_open_day(start.date()):
@@ -251,6 +290,7 @@ class Store:
             self._db.execute("UPDATE bookings SET status='cancelled' WHERE clinic_id=? AND id=?",
                              (self.cid, booking["id"]))
             self._db.commit()
+        self._calendar_delete(booking["id"])
         booking["status"] = "cancelled"
         return booking
 
@@ -268,6 +308,7 @@ class Store:
             self._db.execute("UPDATE bookings SET status='cancelled' WHERE clinic_id=? AND id=?",
                              (self.cid, booking_id))
             self._db.commit()
+        self._calendar_delete(booking_id)
 
     def stats(self, days: int = 30) -> dict:
         since = _utc(self.now() - timedelta(days=days))

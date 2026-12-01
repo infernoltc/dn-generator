@@ -22,6 +22,14 @@
     <p class="small muted">В Twilio → номер → Voice: <b>A call comes in</b> — Webhook <code>POST {{ base_url }}/voice/incoming</code>; <b>Call status changes</b> — <code>POST {{ base_url }}/voice/status</code>. SMS (США): <code>POST {{ base_url }}/webhooks/sms</code>. Затем закрепите номер за бизнесом: «🛠 Оператор» → бизнес → «Номера».</p>
   </div>
   <div class="card">
+    <h2>📅 Google Календарь</h2>
+    <label>OAuth Client ID</label>
+    <input name="google_client_id" value="{{ values.google_client_id }}" placeholder="….apps.googleusercontent.com" autocomplete="off">
+    <label>OAuth Client Secret {% if masked.google_client_secret %}<span class="pill">задан {{ masked.google_client_secret }}</span>{% endif %}</label>
+    <input type="password" name="google_client_secret" placeholder="(пусто — оставить как есть)" autocomplete="off">
+    <p class="small muted">Google Cloud Console → APIs &amp; Services → Credentials → OAuth client ID (Web application). Authorized redirect URI: <code>{{ base_url }}/oauth/google/callback</code>. Включите Google Calendar API.</p>
+  </div>
+  <div class="card">
     <h2>👥 Операторы</h2>
     <label>Email операторов через запятую (каждый регистрируется сам с этим email)</label>
     <input name="operator_emails" value="{{ values.operator_emails }}">

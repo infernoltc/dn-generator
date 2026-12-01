@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
 
+import httpx
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -26,7 +27,7 @@ from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
 from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
 from .ad_landings import LANDINGS, landing_context, money
-from . import importer, legal, locales
+from . import gcal, importer, legal, locales
 from .platform import EDITABLE, SECRET_KEYS, LazyClaude, PlatformConfig, mask
 from .themes import THEMES, css_vars, get_theme
 from .landing_texts import LANDING
@@ -82,6 +83,10 @@ class Runtime:
             return hit[1], hit[2], hit[3]
         business = tenant.business()
         store = Store(business, self.db)
+        if tenant.gcal_refresh_token and self.settings.google_client_id and self.settings.google_client_secret:
+            store.calendar = gcal.GoogleCalendar(
+                self.settings.google_client_id, self.settings.google_client_secret, tenant.gcal_refresh_token,
+                tenant.gcal_calendar_id or "primary", {m.id: m.name for m in business.staff.values()})
         agent = BookingAgent(business, store, self.settings, client=self.client)
         self._cache[tenant.id] = (tenant.updated_at, business, store, agent)
         return business, store, agent
@@ -598,7 +603,47 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         lang = ui_lang(request, tenant)
         return render(request, "channels.html", {**app_ctx(request, user, tenant),
                                                   "error": request.query_params.get("error"),
+                                                  "gcal_ready": bool(settings.google_client_id and settings.google_client_secret),
                                                   "has_base": bool(settings.public_base_url)}, lang)
+
+    # ------------------------------------------------- Google Календарь
+    def gcal_redirect_uri(request: Request) -> str:
+        return base_url(request) + "/oauth/google/callback"
+
+    @app.post("/app/calendar/google/connect")
+    async def gcal_connect(request: Request):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        if not (settings.google_client_id and settings.google_client_secret):
+            return RedirectResponse("/app/channels?error=gcal_off", status_code=303)
+        state = signer.sign(f"gcal:{tenant.id}:{user['id']}", 900)
+        return RedirectResponse(gcal.auth_url(settings.google_client_id, gcal_redirect_uri(request), state),
+                                status_code=303)
+
+    @app.get("/oauth/google/callback")
+    async def gcal_callback(request: Request):
+        user, tenant = require(request)
+        state = signer.unsign(request.query_params.get("state"))
+        if state != f"gcal:{tenant.id}:{user['id']}" or not request.query_params.get("code"):
+            return RedirectResponse("/app/channels?error=gcal", status_code=303)
+        try:
+            refresh, email = await asyncio.to_thread(
+                gcal.exchange_code, settings.google_client_id, settings.google_client_secret,
+                request.query_params["code"], gcal_redirect_uri(request))
+        except (gcal.GoogleError, httpx.HTTPError) as e:
+            log.warning("Google OAuth failed for %s: %s", tenant.id, e)
+            return RedirectResponse("/app/channels?error=gcal", status_code=303)
+        repo.set(tenant.id, gcal_refresh_token=refresh, gcal_email=email, gcal_calendar_id="primary")
+        return RedirectResponse("/app/channels#calendar", status_code=303)
+
+    @app.post("/app/calendar/google/disconnect")
+    async def gcal_disconnect(request: Request):
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        if tenant.gcal_refresh_token:
+            await asyncio.to_thread(gcal.revoke, tenant.gcal_refresh_token)
+        repo.set(tenant.id, gcal_refresh_token=None, gcal_email=None, gcal_calendar_id=None)
+        return RedirectResponse("/app/channels#calendar", status_code=303)
 
     @app.post("/app/channels/telegram")
     async def connect_telegram(request: Request, token: str = Form("")):
