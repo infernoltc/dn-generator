@@ -111,6 +111,7 @@ class BookingAgent:
 
         events: list[dict] = []
         texts: list[str] = []
+        interim: list[str] = []
         ended = False
         for _ in range(MAX_TOOL_ROUNDS):
             try:
@@ -122,7 +123,14 @@ class BookingAgent:
                 return Reply(self._fallback(session), ended=False, events=events)
 
             session.messages.append({"role": "assistant", "content": response.content})
-            texts.extend(b.text for b in response.content if b.type == "text" and b.text.strip())
+            round_texts = [b.text for b in response.content if b.type == "text" and b.text.strip()]
+            closing = any(b.type == "tool_use" and b.name == "end_conversation" for b in response.content)
+            if response.stop_reason == "tool_use" and not closing:
+                # Текст рядом с вызовом инструмента — это рассуждения модели («сначала спрошу про страховку»),
+                # клиенту его не показываем. Запоминаем только как запасной вариант на случай пустого финала.
+                interim = round_texts or interim
+            else:
+                texts.extend(round_texts)
 
             if response.stop_reason == "refusal":
                 log.warning("Model refusal in session %s", session.id)
@@ -155,7 +163,7 @@ class BookingAgent:
 
         if ended:
             session.ended = True
-        text = "\n".join(texts).strip() or self._fallback(session)
+        text = "\n".join(texts or interim).strip() or self._fallback(session)
         return Reply(text, ended=ended, events=events)
 
     def _call_model(self, messages: list[dict]):

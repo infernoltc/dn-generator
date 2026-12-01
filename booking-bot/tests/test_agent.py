@@ -95,3 +95,18 @@ def test_tool_error_is_reported_to_model(clinic, store):
     agent = BookingAgent(clinic, store, Settings(), client=client)
     r = agent.reply(SessionManager().get("web:1", "web"), "Resérvame a las 14:30")
     assert r.text == "is_error=True"
+
+
+def test_text_next_to_tool_call_is_not_shown(clinic, store):
+    """Рассуждения модели рядом с вызовом инструмента («Ask insurance first») клиенту не показываются."""
+    client = FakeClient([
+        [text("Ask insurance first (one question at a time)."),
+         tool("t1", "find_free_slots", {"service_id": "limpieza", "date_from": "2026-12-01",
+                                        "date_to": "2026-12-01", "part_of_day": "morning", "staff_id": None})],
+        [text("¿Viene por seguro o como paciente privado?")],
+    ])
+    agent = BookingAgent(clinic, store, Settings(), client=client)
+    session = SessionManager().get("s-interim", "web")
+    reply = agent.reply(session, "Quiero una limpieza mañana")
+    assert reply.text == "¿Viene por seguro o como paciente privado?"
+    assert "Ask insurance" not in reply.text
