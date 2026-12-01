@@ -32,6 +32,8 @@ def test_landing_shows_eur_and_usd_prices(env):  # noqa: F811
     assert "€29" in page and "€79" in page and "€199" in page
     assert "$49" in page and "$129" in page and "$249" in page
     assert 'data-region="us"' in page and "Phone + Chat" in page
+    assert 'class="region"' not in page, "регион не должен переключаться вручную"
+    assert 'var lang = "en"' in env["http"].get("/?lang=en").text
 
 
 def test_region_us_preselects_usa_on_signup(env):  # noqa: F811

@@ -293,10 +293,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     @app.get("/", response_class=HTMLResponse)
     def landing(request: Request):
         lang = ui_lang(request, allowed=LANDING_LANGS)
-        region = request.cookies.get("region")
         return render(request, "landing.html", {"L": LANDING, "landing_langs": LANDING_LANGS, "niches": NICHES,
                                                  "plan_prices": billing.plan_prices,
-                                                 "region": region if region in ("eu", "us") else None,
                                                  "logged_in": current(request) is not None, "consent_banner": True}, lang)
 
     @app.get("/l/{slug}", response_class=HTMLResponse)
@@ -349,7 +347,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         form = {"niche": niche} if niche in NICHES else {}
         default_country = "ES" if accept not in COUNTRIES else accept
         # регион с главной (кнопка «$ США» или cookie) важнее языка браузера: от него зависят валюта и тарифы
-        if (request.query_params.get("region") or request.cookies.get("region")) == "us" and "US" in COUNTRIES:
+        if request.query_params.get("region") == "us" and "US" in COUNTRIES:
             default_country = "US"
         return render(request, "signup.html", {"niches": NICHES, "countries": COUNTRIES, "error": None, "form": form,
                                                 "default_country": default_country}, lang)

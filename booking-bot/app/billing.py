@@ -49,6 +49,8 @@ async def create_checkout(secret_key: str, price_id: str, plan: str, tenant_id: 
         "subscription_data[metadata][tenant_id]": tenant_id,
         "subscription_data[metadata][plan]": plan,
         "allow_promotion_codes": "true",  # промокоды (например, для рекламы у блогеров)
+        # адрес плательщика обязателен: по стране карты/адреса видно, если из США платят по евровому тарифу
+        "billing_address_collection": "required",
     }
     if customer_id:
         data["customer"] = customer_id
