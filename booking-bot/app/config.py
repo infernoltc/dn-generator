@@ -248,6 +248,8 @@ class Settings:
     company_address: str = _env("COMPANY_ADDRESS")
     company_email: str = _env("COMPANY_EMAIL")
     company_country: str = _env("COMPANY_COUNTRY", "España")
+    # Представитель в ЕС (ст. 27 GDPR), если продаёт компания не из ЕС: имя/компания, адрес, email
+    company_eu_rep: str = _env("COMPANY_EU_REP")
     # Email-адреса операторов платформы (через запятую) — им доступна панель /ops
     operator_emails: str = _env("OPERATOR_EMAILS")
     # Тестовый запуск без почтового сервиса: email считается подтверждённым сразу. Не для боевого режима.

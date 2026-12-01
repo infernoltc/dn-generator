@@ -131,3 +131,13 @@ def test_landing_explains_how_to_teach_the_bot(env, slug):
 @pytest.mark.parametrize("lang,phrase", [("ru", "Научите бота"), ("en", "Teach it"), ("es", "Enséñele"), ("ca", "Ensenyeu")])
 def test_main_landing_has_teach_section(env, lang, phrase):
     assert phrase in env["http"].get(f"/?lang={lang}").text
+
+
+def test_privacy_shows_eu_representative():
+    settings = Settings(secret_key="t", company_name="Cita Labs LLC", company_tax_id="EIN 12-3456789",
+                        company_address="Wilmington, DE, USA", company_email="hola@citabot.example", company_country="USA",
+                        company_eu_rep="Ana Pérez (autónoma), Calle Mayor 1, Valencia, eu@citabot.example")
+    app = create_app(settings=settings, db=Database(":memory:"), client=FakeClient(), mailer=Mailer(host=""))
+    for lang, label in [("es", "Representante en la UE"), ("en", "EU representative"), ("ru", "Представитель в ЕС")]:
+        page = TestClient(app).get(f"/privacy?lang={lang}").text
+        assert label in page and "Calle Mayor 1" in page

@@ -84,7 +84,8 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
                 ("Ley aplicable", ["Se aplica la legislación española. Para consumidores, son competentes los juzgados de su domicilio."]),
             ],
             "privacy": [
-                ("Quién trata sus datos", [f"Responsable: {n}, NIF {tid}, {addr}. Contacto: {mail}.",
+                ("Quién trata sus datos", [f"Responsable: {n}, NIF {tid}, {addr}. Contacto: {mail}."]
+                 + ([f"Representante en la UE (art. 27 RGPD): {c['eu_rep']}."] if c.get("eu_rep") else []) + [
                                           "Si usted es cliente de un negocio que usa CitaBot (por ejemplo, pide cita en una peluquería), el responsable de sus datos es ese negocio, y nosotros los tratamos por su cuenta como encargado del tratamiento (art. 28 RGPD)."]),
                 ("Qué datos tratamos", ["Negocios: nombre y correo de la cuenta, datos del negocio, datos de facturación.",
                                         "Clientes de los negocios: nombre, teléfono, servicio y motivo breve de la cita, idioma y el contenido de la conversación con el asistente.",
@@ -128,7 +129,8 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
                 ("Governing law", ["Spanish law, without prejudice to mandatory consumer protection rules where you live."]),
             ],
             "privacy": [
-                ("Who handles your data", [f"Controller: {n}, tax ID {tid}, {addr}. Contact: {mail}.",
+                ("Who handles your data", [f"Controller: {n}, tax ID {tid}, {addr}. Contact: {mail}."]
+                 + ([f"EU representative (Art. 27 GDPR): {c['eu_rep']}."] if c.get("eu_rep") else []) + [
                                            "If you are a customer of a business that uses CitaBot (for example, you book at a salon), that business controls your data and we process it on its behalf."]),
                 ("What we collect", ["Businesses: account name and email, business details, billing details.",
                                      "Customers of businesses: name, phone number, booked service and short reason, language, and the conversation with the assistant.",
@@ -165,7 +167,8 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
             ("Применимое право", ["Право Испании."]),
         ],
         "privacy": [
-            ("Кто обрабатывает данные", [f"Ответственный (контролёр): {n}, налоговый номер {tid}, {addr}. Контакт: {mail}.",
+            ("Кто обрабатывает данные", [f"Ответственный (контролёр): {n}, налоговый номер {tid}, {addr}. Контакт: {mail}."]
+             + ([f"Представитель в ЕС (ст. 27 GDPR): {c['eu_rep']}."] if c.get("eu_rep") else []) + [
                                          "Если вы клиент бизнеса, который пользуется CitaBot (например, записываетесь в салон), за ваши данные отвечает этот бизнес, а мы обрабатываем их по его поручению (ст. 28 GDPR)."]),
             ("Какие данные", ["Бизнесы: имя и email аккаунта, данные бизнеса, платёжные данные.",
                               "Клиенты бизнесов: имя, телефон, услуга и краткий повод записи, язык и переписка с ассистентом.",

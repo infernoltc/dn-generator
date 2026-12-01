@@ -44,7 +44,8 @@
 | [docs/03-scenariy-dialoga.md](docs/03-scenariy-dialoga.md) | Эталон поведения бота (на примере стоматологии) |
 | [docs/04-intervyu-klinik.md](docs/04-intervyu-klinik.md) | Скрипты и вопросы для интервью с клиентами |
 | [docs/05-plan-zapuska.md](docs/05-plan-zapuska.md) | План на 90 дней и метрики |
-| [docs/09-zapusk-segodnya.md](docs/09-zapusk-segodnya.md) | **Тестовый запуск сегодня** на Railway за 1–1,5 часа |
+| [docs/09-zapusk-segodnya.md](docs/09-zapusk-segodnya.md) | **Запуск сегодня** на своём сервере, телефон, реклама |
+| [marketing/README.md](marketing/README.md) | Готовый файл кампаний для Google Ads Editor |
 | [docs/06-zapusk-na-servere.md](docs/06-zapusk-na-servere.md) | Запуск на сервере: пошагово, проверка, Stripe, обслуживание |
 | [docs/08-rynki-rf-ssha.md](docs/08-rynki-rf-ssha.md) | Россия (MAX, блокировки, 152-ФЗ, недоступность Claude) и США (рынок, цены, отличия) |
 | [docs/07-reklama-google.md](docs/07-reklama-google.md) | Реклама в Google: конкуренты, кампании, ключевые и минус-слова, тексты объявлений, бюджет, метрики |

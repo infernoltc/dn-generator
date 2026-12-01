@@ -315,7 +315,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         placeholder = {"es": "[completar]", "en": "[to be completed]", "ru": "[заполнить]"}[lang]
         company = {"name": settings.company_name or placeholder, "tax_id": settings.company_tax_id or placeholder,
                    "address": settings.company_address or placeholder, "email": settings.company_email or placeholder,
-                   "country": settings.company_country or placeholder}
+                   "country": settings.company_country or placeholder, "eu_rep": settings.company_eu_rep}
         draft = None if all([settings.company_name, settings.company_tax_id, settings.company_address,
                              settings.company_email]) else legal.DRAFT[lang]
         return templates.TemplateResponse(request, "legal.html", {
