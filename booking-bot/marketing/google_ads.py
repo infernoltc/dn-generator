@@ -115,6 +115,17 @@ CAMPAIGNS = [
 ]
 
 
+def _market_campaigns() -> list[dict]:
+    """Кампании рынков ЕС из app/ad_markets/<код>.py (CAMPAIGN)."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from app.ad_markets import load
+    return [mod.CAMPAIGN for mod in load().values()]
+
+
+CAMPAIGNS += _market_campaigns()
+
+
 def check_limits() -> list[str]:
     errors = []
     for c in CAMPAIGNS:

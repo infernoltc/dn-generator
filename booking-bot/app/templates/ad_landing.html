@@ -231,7 +231,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
 
   <div class="channels"><span class="lbl">{{ channels }}</span>
     {% if lang == 'en' %}<span class="chip">📞 Phone</span><span class="chip">🌐 Website chat</span><span class="chip">💬 WhatsApp</span><span class="chip">📸 Instagram</span><span class="chip">📍 Google</span>
-    {% else %}<span class="chip">💬 WhatsApp</span><span class="chip">✈️ Telegram</span><span class="chip">🌐 Web</span><span class="chip">📸 Instagram</span><span class="chip">📍 Google Maps</span><span class="chip">📞 {{ 'Teléfono' if lang == 'es' else 'Телефон' }}</span>{% endif %}
+    {% else %}<span class="chip">💬 WhatsApp</span><span class="chip">✈️ Telegram</span><span class="chip">🌐 Web</span><span class="chip">📸 Instagram</span><span class="chip">📍 Google Maps</span><span class="chip">📞 {{ {'es': 'Teléfono', 'ru': 'Телефон', 'de': 'Telefon', 'nl': 'Telefoon', 'fi': 'Puhelin', 'fr': 'Téléphone', 'it': 'Telefono', 'pt': 'Telefone'}.get(lang, 'Phone') }}</span>{% endif %}
   </div>
 
   <section>
@@ -355,7 +355,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
 (function () {
   var msgs = document.getElementById('msgs'), ticket = document.getElementById('ticket');
   var lost = document.getElementById('lost'), mo = document.getElementById('msgs-out'), to = document.getElementById('ticket-out');
-  var fmt = new Intl.NumberFormat({{ {'es': 'es-ES', 'ru': 'ru-RU', 'en': 'en-US'}[lang]|tojson }}, {style: 'currency', currency: {{ currency|tojson }}, maximumFractionDigits: 0});
+  var fmt = new Intl.NumberFormat({{ {'es': 'es-ES', 'ru': 'ru-RU', 'en': 'en-US', 'de': 'de-DE', 'nl': 'nl-NL', 'fi': 'fi-FI', 'fr': 'fr-FR', 'it': 'it-IT', 'pt': 'pt-PT'}.get(lang, 'en-US')|tojson }}, {style: 'currency', currency: {{ currency|tojson }}, maximumFractionDigits: 0});
   function calc() {
     var m = +msgs.value, t = +ticket.value;
     mo.textContent = m; to.textContent = t;

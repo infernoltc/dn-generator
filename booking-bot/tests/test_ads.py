@@ -123,9 +123,9 @@ def test_landing_explains_how_to_teach_the_bot(env, slug):
     ctx = landing_context(slug)
     page = env["http"].get(f"/l/{slug}").text
     assert 'id="teach"' in page
-    import html as _h
-    assert _h.escape(ctx["teach_t"], quote=True) in page or ctx["teach_t"] in page
-    assert _h.escape(ctx["teach_example"][0], quote=True) in page
+    from markupsafe import escape
+    assert str(escape(ctx["teach_t"])) in page or ctx["teach_t"] in page
+    assert str(escape(ctx["teach_example"][0])) in page
 
 
 @pytest.mark.parametrize("lang,phrase", [("ru", "Научите бота"), ("en", "Teach it"), ("es", "Enséñele"), ("ca", "Ensenyeu")])

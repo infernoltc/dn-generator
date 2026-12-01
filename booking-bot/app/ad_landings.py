@@ -415,3 +415,19 @@ def landing_context(slug: str) -> dict | None:
 
 def money(amount: int, currency: str) -> str:
     return f"${amount}" if currency == "USD" else f"€{amount}"
+
+
+def _install_markets() -> None:
+    """Подключает рекламные рынки ЕС из app/ad_markets (de, nl, fi, fr, it, pt)."""
+    from .ad_markets import load
+    for code, mod in load().items():
+        COMMON[code] = mod.COMMON
+        UI_EXTRA[code] = mod.UI_EXTRA
+        for slug, page in mod.LANDINGS.items():
+            if slug in LANDINGS:
+                raise ValueError(f"duplicate ad landing slug {slug}")
+            LANDINGS[slug] = page
+        EXTRA.update(mod.EXTRA)
+
+
+_install_markets()
