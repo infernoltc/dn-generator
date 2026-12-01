@@ -10,6 +10,22 @@
 </div>
 {% endif %}
 <h1>{{ t('nav_settings') }}</h1>
+<div class="card" id="imp">
+  <h2>{{ t('imp_title') }}</h2>
+  <p class="muted small">{{ t('imp_sub') }}</p>
+  <div class="row" role="tablist" style="margin:10px 0">
+    <button type="button" class="btn sm" data-tab="url" role="tab" aria-selected="true">🌐 {{ t('imp_tab_url') }}</button>
+    <button type="button" class="btn sm ghost" data-tab="file" role="tab" aria-selected="false">📷 {{ t('imp_tab_file') }}</button>
+    <button type="button" class="btn sm ghost" data-tab="text" role="tab" aria-selected="false">📝 {{ t('imp_tab_text') }}</button>
+  </div>
+  <form id="imp-form" onsubmit="return false">
+    <div data-pane="url"><input id="imp-url" type="url" inputmode="url" placeholder="{{ t('imp_url_ph') }}" aria-label="{{ t('imp_tab_url') }}"></div>
+    <div data-pane="file" hidden><input id="imp-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="{{ t('imp_tab_file') }}"></div>
+    <div data-pane="text" hidden><textarea id="imp-text" rows="5" placeholder="{{ t('imp_text_ph') }}" aria-label="{{ t('imp_tab_text') }}"></textarea></div>
+    <p class="row" style="margin:12px 0 0"><button type="button" class="btn" id="imp-go">{{ t('imp_go') }}</button><span id="imp-status" class="small muted" aria-live="polite"></span></p>
+  </form>
+  <div id="imp-result"></div>
+</div>
 <div id="msg"></div>
 <form id="f" onsubmit="return false">
   <div class="card">
@@ -147,5 +163,66 @@ document.getElementById('save').onclick = async () => {
   } catch (e) { status.textContent = 'Error'; }
   finally { btn.disabled = false; }
 };
+// ---------- быстрый старт: импорт с сайта / фото / текста ----------
+const IMP = {{ {'working': t('imp_working'), 'found': t('imp_found'), 'services': t('imp_services'), 'faq': t('imp_faq'),
+                'contacts': t('imp_contacts'), 'hours': t('imp_hours'), 'guess': t('imp_guess'), 'apply': t('imp_apply'),
+                'applied': t('imp_applied'), 'none': t('imp_none'), 'failed': t('imp_err_failed'),
+                'address': t('s_address'), 'phone': t('s_phone'), 'website': t('s_website')}|tojson }};
+let impTab = 'url';
+document.querySelectorAll('#imp [data-tab]').forEach(b => b.onclick = () => {
+  impTab = b.dataset.tab;
+  document.querySelectorAll('#imp [data-tab]').forEach(x => { const on = x === b; x.classList.toggle('ghost', !on); x.setAttribute('aria-selected', on); });
+  document.querySelectorAll('#imp [data-pane]').forEach(p => p.hidden = p.dataset.pane !== impTab);
+});
+document.getElementById('imp-go').onclick = async () => {
+  const st = document.getElementById('imp-status'), box = document.getElementById('imp-result'), go = document.getElementById('imp-go');
+  const fd = new FormData(); fd.append('kind', impTab);
+  if (impTab === 'url') fd.append('url', document.getElementById('imp-url').value.trim());
+  if (impTab === 'text') fd.append('text', document.getElementById('imp-text').value);
+  if (impTab === 'file') { const f = document.getElementById('imp-file').files[0]; if (f) fd.append('file', f); }
+  go.disabled = true; st.textContent = IMP.working; box.replaceChildren();
+  try {
+    const r = await fetch('/api/app/import', {method: 'POST', headers: {'X-CSRF-Token': CSRF}, body: fd});
+    const data = await r.json();
+    if (!data.ok) { st.textContent = ''; box.append(el('div', {class: 'banner err'}, data.error || IMP.failed)); return; }
+    st.textContent = ''; showProposal(data.result);
+  } catch (e) { st.textContent = ''; box.append(el('div', {class: 'banner err'}, IMP.failed)); }
+  finally { go.disabled = false; }
+};
+function showProposal(res) {
+  const box = document.getElementById('imp-result'); box.replaceChildren();
+  const checks = [];
+  const item = (label, sub, value, guess, on = true) => { const cb = el('input', {type: 'checkbox', checked: on});
+    checks.push([cb, value]);
+    return el('label', {class: 'check', style: 'align-items:flex-start;margin:6px 0;font-weight:500'}, cb,
+      el('span', {}, label, sub ? el('span', {class: 'small muted'}, ' · ' + sub) : '', guess ? el('span', {class: 'small', style: 'color:var(--warn)'}, ' ' + IMP.guess) : '')); };
+  const empty = !res.services.length && !res.faq.length && !res.address && !res.phone && !Object.keys(res.hours || {}).length;
+  if (res.summary) box.append(el('div', {class: 'banner ok', style: 'margin-top:12px'}, res.summary));
+  if (empty) { box.append(el('p', {class: 'muted'}, IMP.none)); return; }
+  if (res.services.length) box.append(el('h3', {style: 'margin-top:14px'}, `${IMP.services} (${res.services.length})`),
+    ...res.services.map(s => item(s.name, [s.duration_min + ' min', s.price].filter(Boolean).join(' · '), {type: 'service', s}, s.duration_guessed)));
+  if (res.faq.length) box.append(el('h3', {style: 'margin-top:14px'}, `${IMP.faq} (${res.faq.length})`), ...res.faq.map(f => item(f, '', {type: 'faq', f})));
+  const contacts = [['address', IMP.address], ['phone', IMP.phone], ['website', IMP.website]].filter(([k]) => res[k]);
+  if (contacts.length) box.append(el('h3', {style: 'margin-top:14px'}, IMP.contacts), ...contacts.map(([k, l]) => item(l + ': ' + res[k], '', {type: 'field', k, v: res[k]})));
+  if (Object.keys(res.hours || {}).length) box.append(el('h3', {style: 'margin-top:14px'}, IMP.hours),
+    item(DAYS.map((d, i) => DAY_NAMES[i] + ' ' + ((res.hours[d] || []).map(r => r.join('–')).join(', ') || '—')).join(' · '), '', {type: 'hours', h: res.hours}, false, false));
+  box.append(el('p', {style: 'margin-top:12px'}, el('button', {type: 'button', class: 'btn', on: {click: () => {
+    let ns = 0, nf = 0;
+    const names = new Set(CFG.services.map(s => svcName(s).trim().toLowerCase()));
+    for (const [cb, v] of checks) {
+      if (!cb.checked) continue;
+      if (v.type === 'service' && !names.has(v.s.name.toLowerCase())) {
+        const id = newId('svc'); CFG.services.push({id, name: {[MAIN]: v.s.name}, duration_min: v.s.duration_min, price: v.s.price, notes: v.s.notes});
+        CFG.staff.forEach(m => (m.services = m.services || []).push(id)); names.add(v.s.name.toLowerCase()); ns++;
+      } else if (v.type === 'faq' && !(CFG.faq || []).includes(v.f)) { (CFG.faq = CFG.faq || []).push(v.f); nf++; }
+      else if (v.type === 'field') { CFG[v.k === 'phone' ? 'phone_human' : v.k] = v.v; }
+      else if (v.type === 'hours') { CFG.hours = JSON.parse(JSON.stringify(v.h)); }
+    }
+    for (const k of ['address', 'phone_human', 'website']) { const i = document.querySelector(`[data-k="${k}"]`); if (i) i.value = CFG[k] || ''; }
+    faq.value = (CFG.faq || []).join('\n');
+    renderServices(); renderStaff(); renderHours();
+    box.replaceChildren(el('div', {class: 'banner ok', style: 'margin-top:12px'}, IMP.applied.replace('{s}', ns).replace('{f}', nf)));
+  }}}, IMP.apply)));
+}
 </script>
 {% endblock %}

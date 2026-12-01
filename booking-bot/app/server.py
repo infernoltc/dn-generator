@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
 
-from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -26,7 +26,7 @@ from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
 from .db import Database
 from .i18n import LANDING_LANGS, LANG_LABELS, UI_LANGS, pick_lang, t
 from .ad_landings import LANDINGS, landing_context, money
-from . import legal
+from . import importer, legal
 from .themes import THEMES, css_vars, get_theme
 from .landing_texts import LANDING
 from .mailer import Mailer, render_email
@@ -102,6 +102,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     chat_limiter = RateLimiter(30, 300)
     auth_limiter = RateLimiter(10, 600)
     mail_limiter = RateLimiter(5, 3600)
+    import_limiter = RateLimiter(10, 3600)  # импорт тратит запросы к Claude
     max_per_session = int(settings.max_messages_per_session)
     trial_daily_cap = int(settings.max_messages_per_day_trial)
     secure_cookies = not settings.insecure_cookies
@@ -517,6 +518,65 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                 msg = {"ru": "Этот адрес занят", "en": "This address is taken", "es": "Esta dirección está ocupada"}[lang]
             return JSONResponse({"ok": False, "error": msg}, 400)
         return {"ok": True, "slug": repo.get(tenant.id).slug}
+
+    @app.post("/api/app/import")
+    async def import_data(request: Request, kind: str = Form(""), url: str = Form(""), text: str = Form(""),
+                          file: UploadFile | None = File(None)):
+        """Быстрый старт: найти услуги, цены, контакты и ответы в сайте, фото/PDF прайса или тексте.
+        Ничего не сохраняет — только возвращает предложение для проверки владельцем."""
+        user, tenant = require(request)
+        await check_csrf(request, user)
+        lang = ui_lang(request, tenant)
+
+        def fail(code: str, status: int = 400):
+            return JSONResponse({"ok": False, "error": t(f"imp_err_{code}", lang)}, status)
+
+        if not import_limiter.allow("import:" + tenant.id):
+            return fail("rate", 429)
+        try:
+            if kind == "url":
+                if not url.strip():
+                    return fail("empty")
+                ctype, data = await importer.fetch_url(url)
+                if ctype == importer.PDF_TYPE:
+                    content = importer.build_content("pdf", data)
+                elif ctype in importer.IMAGE_TYPES:
+                    content = importer.build_content("image", data, ctype)
+                else:
+                    page = importer.html_to_text(data.decode("utf-8", "replace")) if "html" in ctype or not ctype \
+                        else data.decode("utf-8", "replace")
+                    if len(page.strip()) < 40:
+                        return fail("empty")
+                    content = importer.build_content("text", f"Website: {url}\n\n{page}")
+            elif kind == "file":
+                if not file:
+                    return fail("empty")
+                data = await file.read(importer.MAX_FILE_BYTES + 1)
+                if len(data) > importer.MAX_FILE_BYTES:
+                    return fail("too_big")
+                ctype = (file.content_type or "").lower()
+                if ctype in importer.IMAGE_TYPES:
+                    content = importer.build_content("image", data, ctype)
+                elif ctype == importer.PDF_TYPE:
+                    content = importer.build_content("pdf", data)
+                else:
+                    return fail("bad_type")
+            elif kind == "text":
+                if len(text.strip()) < 20:
+                    return fail("empty")
+                content = importer.build_content("text", text)
+            else:
+                return fail("empty")
+            business = runtime.get(tenant)[0]
+            result = await asyncio.to_thread(importer.extract, client, settings.model, content, lang,
+                                             business.business_type, business.currency)
+        except importer.ImportError_ as e:
+            return fail(e.code)
+        except Exception:
+            log.exception("import failed for %s", tenant.id)
+            return fail("failed", 502)
+        log.info("import tenant=%s kind=%s services=%d faq=%d", tenant.id, kind, len(result["services"]), len(result["faq"]))
+        return {"ok": True, "result": result}
 
     # ---------------------------------------------------------- channels
     @app.get("/app/channels", response_class=HTMLResponse)

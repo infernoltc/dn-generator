@@ -21,6 +21,12 @@ class FakeClient:
         self.default = default
         self.calls = []
         self.beta = NS(messages=NS(create=self._create))
+        self.messages = NS(create=self._create_plain)  # обычные (не beta) запросы: импорт данных
+        self.plain_reply = "{}"
+
+    def _create_plain(self, **kwargs):
+        self.calls.append({**kwargs, "messages": list(kwargs["messages"])})
+        return NS(content=[text(self.plain_reply)], stop_reason="end_turn")
 
     def _create(self, **kwargs):
         self.calls.append({**kwargs, "messages": list(kwargs["messages"])})
