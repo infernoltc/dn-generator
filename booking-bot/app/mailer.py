@@ -24,7 +24,7 @@ class Mailer:
     port: int = field(default_factory=lambda: int(os.environ.get("SMTP_PORT", "587")))
     user: str = field(default_factory=lambda: os.environ.get("SMTP_USER", ""))
     password: str = field(default_factory=lambda: os.environ.get("SMTP_PASSWORD", ""))
-    sender: str = field(default_factory=lambda: os.environ.get("MAIL_FROM", "CitaBot <no-reply@example.com>"))
+    sender: str = field(default_factory=lambda: os.environ.get("MAIL_FROM", "CitaFox <no-reply@example.com>"))
     # "starttls" (порт 587), "ssl" (порт 465) или "none" (локальный relay)
     security: str = field(default_factory=lambda: os.environ.get("SMTP_SECURITY", "starttls"))
     outbox: list[dict] = field(default_factory=list)
@@ -77,7 +77,7 @@ def render_email(kind: str, lang: str, link: str, business: str = "") -> tuple[s
     body = T["body"].format(link=link, business=business)
     html = (
         '<div style="font-family:system-ui,Segoe UI,sans-serif;max-width:520px;margin:auto;padding:24px;color:#172033">'
-        '<p style="font-weight:800;font-size:20px;margin:0 0 16px">Cita<span style="color:#1463c4">Bot</span></p>'
+        '<p style="font-weight:800;font-size:20px;margin:0 0 16px">Cita<span style="color:#1463c4">Fox</span></p>'
         + "".join(f"<p>{escape(p)}</p>" for p in body.split("\n\n") if link not in p)
         + f'<p><a href="{escape(link)}" style="display:inline-block;background:#1463c4;color:#fff;padding:12px 20px;'
           f'border-radius:10px;text-decoration:none;font-weight:700">{T["button"]}</a></p>'
@@ -88,25 +88,25 @@ def render_email(kind: str, lang: str, link: str, business: str = "") -> tuple[s
 
 EMAILS = {
     "verify": {
-        "ru": {"subject": "Подтвердите email — CitaBot", "button": "Подтвердить email",
-               "body": "Здравствуйте!\n\nВы зарегистрировали «{business}» в CitaBot. Подтвердите, пожалуйста, ваш email:\n\n{link}\n\nСсылка действует 3 дня.",
+        "ru": {"subject": "Подтвердите email — CitaFox", "button": "Подтвердить email",
+               "body": "Здравствуйте!\n\nВы зарегистрировали «{business}» в CitaFox. Подтвердите, пожалуйста, ваш email:\n\n{link}\n\nСсылка действует 3 дня.",
                "footer": "Если вы не регистрировались, просто проигнорируйте это письмо."},
-        "en": {"subject": "Confirm your email — CitaBot", "button": "Confirm email",
-               "body": "Hi!\n\nYou registered “{business}” on CitaBot. Please confirm your email:\n\n{link}\n\nThe link is valid for 3 days.",
+        "en": {"subject": "Confirm your email — CitaFox", "button": "Confirm email",
+               "body": "Hi!\n\nYou registered “{business}” on CitaFox. Please confirm your email:\n\n{link}\n\nThe link is valid for 3 days.",
                "footer": "If you didn't sign up, just ignore this email."},
-        "es": {"subject": "Confirme su email — CitaBot", "button": "Confirmar email",
-               "body": "¡Hola!\n\nHa registrado «{business}» en CitaBot. Confirme su email, por favor:\n\n{link}\n\nEl enlace es válido durante 3 días.",
+        "es": {"subject": "Confirme su email — CitaFox", "button": "Confirmar email",
+               "body": "¡Hola!\n\nHa registrado «{business}» en CitaFox. Confirme su email, por favor:\n\n{link}\n\nEl enlace es válido durante 3 días.",
                "footer": "Si no se ha registrado, ignore este mensaje."},
     },
     "reset": {
-        "ru": {"subject": "Восстановление пароля — CitaBot", "button": "Задать новый пароль",
-               "body": "Здравствуйте!\n\nКто-то (надеемся, вы) запросил сброс пароля для аккаунта CitaBot. Чтобы задать новый пароль, откройте ссылку:\n\n{link}\n\nСсылка действует 1 час и сработает один раз.",
+        "ru": {"subject": "Восстановление пароля — CitaFox", "button": "Задать новый пароль",
+               "body": "Здравствуйте!\n\nКто-то (надеемся, вы) запросил сброс пароля для аккаунта CitaFox. Чтобы задать новый пароль, откройте ссылку:\n\n{link}\n\nСсылка действует 1 час и сработает один раз.",
                "footer": "Если вы не запрашивали сброс, ничего не делайте — пароль останется прежним."},
-        "en": {"subject": "Reset your password — CitaBot", "button": "Set a new password",
-               "body": "Hi!\n\nSomeone (hopefully you) asked to reset the password for your CitaBot account. To set a new password, open:\n\n{link}\n\nThe link is valid for 1 hour and works once.",
+        "en": {"subject": "Reset your password — CitaFox", "button": "Set a new password",
+               "body": "Hi!\n\nSomeone (hopefully you) asked to reset the password for your CitaFox account. To set a new password, open:\n\n{link}\n\nThe link is valid for 1 hour and works once.",
                "footer": "If you didn't ask for this, do nothing — your password stays the same."},
-        "es": {"subject": "Restablecer contraseña — CitaBot", "button": "Crear nueva contraseña",
-               "body": "¡Hola!\n\nAlguien (esperamos que usted) ha pedido restablecer la contraseña de su cuenta de CitaBot. Para crear una nueva, abra:\n\n{link}\n\nEl enlace es válido 1 hora y funciona una sola vez.",
+        "es": {"subject": "Restablecer contraseña — CitaFox", "button": "Crear nueva contraseña",
+               "body": "¡Hola!\n\nAlguien (esperamos que usted) ha pedido restablecer la contraseña de su cuenta de CitaFox. Para crear una nueva, abra:\n\n{link}\n\nEl enlace es válido 1 hora y funciona una sola vez.",
                "footer": "Si no lo ha pedido, no haga nada: su contraseña no cambiará."},
     },
 }

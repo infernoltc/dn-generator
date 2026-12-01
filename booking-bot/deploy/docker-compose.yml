@@ -25,7 +25,9 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env, e.g. DOMAIN=citabot.example.com}
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env, e.g. DOMAIN=citafox.com}
+      # Доп. домены через пробел (www, другие зоны) — отвечают 301 на DOMAIN. Пусто = не используется.
+      REDIRECT_DOMAINS: ${REDIRECT_DOMAINS:-http://redirect.invalid}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

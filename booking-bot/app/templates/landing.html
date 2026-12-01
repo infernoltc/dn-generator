@@ -59,7 +59,7 @@ footer{padding:32px 0;color:var(--muted);font-size:13px;border-top:1px solid var
 <body>
 <div class="wrap">
 <nav>
-  <a class="logo" href="/">Cita<span>Bot</span></a>
+  <a class="logo" href="/">Cita<span>Fox</span></a>
   <div class="spacer"></div>
   <div class="langs" role="group" aria-label="Language">{% for l in landing_langs %}<a href="/?lang={{ l }}" lang="{{ l }}" class="{{ 'on' if l == lang }}" aria-current="{{ 'true' if l == lang else 'false' }}">{{ l|upper }}</a>{% endfor %}</div>
   {% if logged_in %}<a class="btn sm" href="/app">{{ x('nav_app') }}</a>{% else %}<a class="btn ghost sm" href="/login">{{ x('nav_login') }}</a>{% endif %}
@@ -154,7 +154,7 @@ footer{padding:32px 0;color:var(--muted);font-size:13px;border-top:1px solid var
   <a class="btn" href="/signup">{{ x('cta') }}</a>
 </section>
 
-<footer>© 2026 CitaBot{% for p, t in legal_titles.items() %} · <a href="/{{ p }}?lang={{ lang if lang in ['es','en','ru'] else 'es' }}" style="color:inherit">{{ t }}</a>{% endfor %}</footer>
+<footer>© 2026 CitaFox{% for p, t in legal_titles.items() %} · <a href="/{{ p }}?lang={{ lang if lang in ['es','en','ru'] else 'es' }}" style="color:inherit">{{ t }}</a>{% endfor %}</footer>
 </div>
 {% include "_tracking.html" %}
 </body>

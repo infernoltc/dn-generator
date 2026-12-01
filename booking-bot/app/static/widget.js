@@ -1,4 +1,4 @@
-/* CitaBot: кнопка чата для сайта клиента. Подключение: <script src=".../widget.js?b=SLUG" async></script> */
+/* CitaFox: кнопка чата для сайта клиента. Подключение: <script src=".../widget.js?b=SLUG" async></script> */
 (function () {
   if (window.__citabot) return; window.__citabot = true;
   var url = "__CHAT_URL__";

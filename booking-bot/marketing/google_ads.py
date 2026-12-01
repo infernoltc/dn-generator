@@ -1,6 +1,6 @@
 """Файл кампаний для Google Ads Editor (Аккаунт → Импорт → Из файла).
 
-    python marketing/google_ads.py --domain citabot.com          # → marketing/google-ads-import.csv
+    python marketing/google_ads.py --domain citafox.com          # → marketing/google-ads-import.csv
 
 Всё импортируется на ПАУЗЕ: ничего не тратится, пока вы не проверите и не включите.
 Географию и языки кампаний выставьте в Editor (указаны в столбце-подсказке ниже и в README).
@@ -169,7 +169,7 @@ def build(domain: str, out: Path) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--domain", required=True, help="домен сайта, например citabot.com")
+    ap.add_argument("--domain", required=True, help="домен сайта, например citafox.com")
     ap.add_argument("--out", default=str(Path(__file__).parent / "google-ads-import.csv"))
     a = ap.parse_args()
     errs = check_limits()

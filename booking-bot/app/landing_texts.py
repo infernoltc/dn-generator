@@ -1,8 +1,8 @@
 """Тексты лендинга платформы: ru / en / es / ca."""
 
 LANDING = {
-    "title": {"ru": "CitaBot — ИИ-администратор для записи клиентов", "en": "CitaBot — AI receptionist that books your clients",
-              "es": "CitaBot — Recepcionista IA que da citas a sus clientes", "ca": "CitaBot — Recepcionista IA que dona cites als vostres clients"},
+    "title": {"ru": "CitaFox — ИИ-администратор для записи клиентов", "en": "CitaFox — AI receptionist that books your clients",
+              "es": "CitaFox — Recepcionista IA que da citas a sus clientes", "ca": "CitaFox — Recepcionista IA que dona cites als vostres clients"},
     "desc": {"ru": "Отвечает клиентам 24/7 в чате, Telegram, WhatsApp и по телефону на любом языке и записывает их прямо в ваше расписание.",
              "en": "Answers your clients 24/7 on chat, Telegram, WhatsApp and phone in any language, and books them straight into your calendar.",
              "es": "Atiende a sus clientes 24/7 por chat, Telegram, WhatsApp y teléfono en cualquier idioma y les da cita en su agenda.",
@@ -15,10 +15,10 @@ LANDING = {
            "en": "A receptionist who never sleeps, never calls in sick and speaks every language",
            "es": "Una recepcionista que no duerme, no se pone enferma y habla todos los idiomas",
            "ca": "Una recepcionista que no dorm, no es posa malalta i parla tots els idiomes"},
-    "lead": {"ru": "CitaBot отвечает вашим клиентам 24/7 — в чате на сайте, в Telegram, WhatsApp и по телефону — и сам записывает их в свободное время. Для салонов, клиник, барбершопов, репетиторов, автосервисов и любого бизнеса с записью. В любой стране.",
-             "en": "CitaBot answers your clients 24/7 — on your website, Telegram, WhatsApp and the phone — and books them into free slots by itself. For salons, clinics, barbershops, tutors, garages and any business that takes appointments. In any country.",
-             "es": "CitaBot atiende a sus clientes 24/7 —en su web, Telegram, WhatsApp y teléfono— y les da cita en los huecos libres. Para salones, clínicas, barberías, academias, talleres y cualquier negocio con citas. En cualquier país.",
-             "ca": "CitaBot atén els vostres clients 24/7 —al web, Telegram, WhatsApp i telèfon— i els dona cita a les hores lliures. Per a salons, clíniques, barberies, acadèmies, tallers i qualsevol negoci amb cites. A qualsevol país."},
+    "lead": {"ru": "CitaFox отвечает вашим клиентам 24/7 — в чате на сайте, в Telegram, WhatsApp и по телефону — и сам записывает их в свободное время. Для салонов, клиник, барбершопов, репетиторов, автосервисов и любого бизнеса с записью. В любой стране.",
+             "en": "CitaFox answers your clients 24/7 — on your website, Telegram, WhatsApp and the phone — and books them into free slots by itself. For salons, clinics, barbershops, tutors, garages and any business that takes appointments. In any country.",
+             "es": "CitaFox atiende a sus clientes 24/7 —en su web, Telegram, WhatsApp y teléfono— y les da cita en los huecos libres. Para salones, clínicas, barberías, academias, talleres y cualquier negocio con citas. En cualquier país.",
+             "ca": "CitaFox atén els vostres clients 24/7 —al web, Telegram, WhatsApp i telèfon— i els dona cita a les hores lliures. Per a salons, clíniques, barberies, acadèmies, tallers i qualsevol negoci amb cites. A qualsevol país."},
     "trial": {"ru": "14 дней бесплатно · без карты · запуск за 10 минут", "en": "14 days free · no card · live in 10 minutes",
               "es": "14 días gratis · sin tarjeta · listo en 10 minutos", "ca": "14 dies gratis · sense targeta · llest en 10 minuts"},
     "chat1": {"ru": "Здравствуйте! Можно на маникюр в субботу утром?", "en": "Hi! Can I book a manicure on Saturday morning?",
@@ -180,6 +180,6 @@ LANDING = {
            "ca": "Només reserva hores realment lliures i sempre confirma les dades. Totes les cites són al tauler i les podeu anul·lar."},
     "final_t": {"ru": "Перестаньте терять клиентов уже сегодня", "en": "Stop losing clients today",
                 "es": "Deje de perder clientes hoy mismo", "ca": "Deixeu de perdre clients avui mateix"},
-    "footer": {"ru": "© 2026 CitaBot · Политика конфиденциальности · Условия", "en": "© 2026 CitaBot · Privacy policy · Terms",
-               "es": "© 2026 CitaBot · Privacidad · Condiciones", "ca": "© 2026 CitaBot · Privadesa · Condicions"},
+    "footer": {"ru": "© 2026 CitaFox · Политика конфиденциальности · Условия", "en": "© 2026 CitaFox · Privacy policy · Terms",
+               "es": "© 2026 CitaFox · Privacidad · Condiciones", "ca": "© 2026 CitaFox · Privadesa · Condicions"},
 }

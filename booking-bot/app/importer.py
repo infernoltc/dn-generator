@@ -62,7 +62,7 @@ async def fetch_url(url: str) -> tuple[str, bytes]:
     if not re.match(r"^https?://", url.strip(), re.I):
         url = "https://" + url.strip()
     async with httpx.AsyncClient(timeout=15, follow_redirects=False,
-                                 headers={"User-Agent": "CitaBot-Import/1.0 (+business setup assistant)"}) as http:
+                                 headers={"User-Agent": "CitaFox-Import/1.0 (+business setup assistant)"}) as http:
         for _ in range(5):
             url = await _check_url(url)
             try:

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}CitaBot{% endblock %}</title>
+<title>{% block title %}CitaFox{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <div class="wrap">
 <header class="top">
-  <a class="logo" href="{{ '/app' if user else '/' }}">Cita<span>Bot</span></a>
+  <a class="logo" href="{{ '/app' if user else '/' }}">Cita<span>Fox</span></a>
   {% if user %}
   <nav class="tabs">
     <a href="/app" class="{{ 'on' if path == '/app' }}">{{ t('nav_dashboard') }}</a>

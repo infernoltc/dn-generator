@@ -115,7 +115,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         except Exception as e:
             log.warning("demo tenant not created: %s", e)
 
-    app = FastAPI(title="CitaBot", docs_url=None, redoc_url=None)
+    app = FastAPI(title="CitaFox", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
 
     SOURCE_COOKIE = "cb_src"
@@ -725,7 +725,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                                                        "error": "Этот email уже есть, пароль не подошёл."}, "ru", 400)
         else:
             try:
-                _, user_id = repo.signup(email, password, "CitaBot", "other", "ES", ["es", "en", "ru"], "", "ru")
+                _, user_id = repo.signup(email, password, "CitaFox", "other", "ES", ["es", "en", "ru"], "", "ru")
             except SignupError as e:
                 msg = {"email": "Проверьте email.", "password": "Пароль — минимум 8 символов."}.get(str(e), "Ошибка.")
                 return render(request, "setup.html", {"token": token, "email": email, "error": msg}, "ru", 400)

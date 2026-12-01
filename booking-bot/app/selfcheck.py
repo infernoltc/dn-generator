@@ -58,7 +58,7 @@ def check_smtp(mailer: Mailer, send_to: str | None) -> None:
         report(FAIL, "Почта (SMTP)", f"{type(e).__name__}: {e}"[:300])
         return
     if send_to:
-        sent = asyncio.run(mailer.send(send_to, "CitaBot: тестовое письмо",
+        sent = asyncio.run(mailer.send(send_to, "CitaFox: тестовое письмо",
                                        "Если вы это читаете — отправка писем работает."))
         report(OK if sent else FAIL, "Тестовое письмо", send_to)
 
@@ -119,7 +119,7 @@ def check_misc(settings) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Проверка настроек CitaBot")
+    parser = argparse.ArgumentParser(description="Проверка настроек CitaFox")
     parser.add_argument("--send-test-email", metavar="EMAIL")
     parser.add_argument("--skip-claude", action="store_true")
     args = parser.parse_args()
@@ -130,7 +130,7 @@ def main() -> int:
         PlatformConfig(Database(settings.db_path), settings)
     except Exception as e:  # noqa: BLE001
         print(f"(настройки из базы не прочитаны: {e})")
-    print("Проверка CitaBot\n")
+    print("Проверка CitaFox\n")
     check_misc(settings)
     check_public(settings)
     if not args.skip_claude:

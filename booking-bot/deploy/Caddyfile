@@ -12,3 +12,9 @@
 		format console
 	}
 }
+
+# Дополнительные домены (www.citafox.com, citafox.eu …) — постоянный редирект на основной.
+# Если REDIRECT_DOMAINS пуст, блок обслуживает только служебный адрес и ни на что не влияет.
+{$REDIRECT_DOMAINS} {
+	redir https://{$DOMAIN}{uri} permanent
+}

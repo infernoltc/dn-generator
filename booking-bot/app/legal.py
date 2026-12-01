@@ -78,7 +78,7 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
             "legal": [
                 ("Titular del sitio", [f"{n}, NIF {tid}, con domicilio en {addr} ({ctry}). Correo electrónico: {mail}.",
                                        "Este aviso cumple la Ley 34/2002 de Servicios de la Sociedad de la Información (LSSI-CE)."]),
-                ("Objeto", ["CitaBot es un servicio de software que permite a negocios atender a sus clientes y gestionar citas mediante un asistente de inteligencia artificial."]),
+                ("Objeto", ["CitaFox es un servicio de software que permite a negocios atender a sus clientes y gestionar citas mediante un asistente de inteligencia artificial."]),
                 ("Propiedad intelectual", ["El software, los textos y el diseño del sitio pertenecen al titular. Las marcas de terceros citadas pertenecen a sus propietarios."]),
                 ("Responsabilidad", ["El titular no responde de los contenidos que cada negocio configura en su asistente (servicios, precios, horarios), que son responsabilidad de dicho negocio."]),
                 ("Ley aplicable", ["Se aplica la legislación española. Para consumidores, son competentes los juzgados de su domicilio."]),
@@ -86,7 +86,7 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
             "privacy": [
                 ("Quién trata sus datos", [f"Responsable: {n}, NIF {tid}, {addr}. Contacto: {mail}."]
                  + ([f"Representante en la UE (art. 27 RGPD): {c['eu_rep']}."] if c.get("eu_rep") else []) + [
-                                          "Si usted es cliente de un negocio que usa CitaBot (por ejemplo, pide cita en una peluquería), el responsable de sus datos es ese negocio, y nosotros los tratamos por su cuenta como encargado del tratamiento (art. 28 RGPD)."]),
+                                          "Si usted es cliente de un negocio que usa CitaFox (por ejemplo, pide cita en una peluquería), el responsable de sus datos es ese negocio, y nosotros los tratamos por su cuenta como encargado del tratamiento (art. 28 RGPD)."]),
                 ("Qué datos tratamos", ["Negocios: nombre y correo de la cuenta, datos del negocio, datos de facturación.",
                                         "Clientes de los negocios: nombre, teléfono, servicio y motivo breve de la cita, idioma y el contenido de la conversación con el asistente.",
                                         "Visitantes de la web: datos técnicos y, solo con su consentimiento, el origen publicitario de la visita."]),
@@ -103,7 +103,7 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
                                   "Si cree que no hemos atendido bien su solicitud, puede reclamar ante la Agencia Española de Protección de Datos (www.aepd.es)."]),
             ],
             "terms": [
-                ("El servicio", ["CitaBot ofrece un asistente de IA que atiende a los clientes del negocio por chat, mensajería y teléfono, y gestiona citas en su agenda."]),
+                ("El servicio", ["CitaFox ofrece un asistente de IA que atiende a los clientes del negocio por chat, mensajería y teléfono, y gestiona citas en su agenda."]),
                 ("Prueba y suscripción", ["Los primeros 14 días son gratuitos y sin tarjeta. Después, el servicio se presta mediante suscripción mensual según el plan elegido. Puede cancelar en cualquier momento; la cancelación surte efecto al final del periodo pagado.",
                                           "Los precios se muestran sin impuestos."]),
                 ("Responsabilidades del negocio", ["Configurar correctamente servicios, precios, horarios y personal, y revisar las citas en su panel.",
@@ -124,27 +124,27 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
         return {
             "legal": [
                 ("Site owner", [f"{n}, tax ID {tid}, {addr} ({ctry}). Email: {mail}."]),
-                ("What CitaBot is", ["CitaBot is software that lets businesses answer their customers and manage appointments with an AI assistant."]),
+                ("What CitaFox is", ["CitaFox is software that lets businesses answer their customers and manage appointments with an AI assistant."]),
                 ("Responsibility for content", ["Each business is responsible for what it configures in its assistant (services, prices, hours)."]),
                 ("Governing law", ["Spanish law, without prejudice to mandatory consumer protection rules where you live."]),
             ],
             "privacy": [
                 ("Who handles your data", [f"Controller: {n}, tax ID {tid}, {addr}. Contact: {mail}."]
                  + ([f"EU representative (Art. 27 GDPR): {c['eu_rep']}."] if c.get("eu_rep") else []) + [
-                                           "If you are a customer of a business that uses CitaBot (for example, you book at a salon), that business controls your data and we process it on its behalf."]),
+                                           "If you are a customer of a business that uses CitaFox (for example, you book at a salon), that business controls your data and we process it on its behalf."]),
                 ("What we collect", ["Businesses: account name and email, business details, billing details.",
                                      "Customers of businesses: name, phone number, booked service and short reason, language, and the conversation with the assistant.",
                                      "Website visitors: technical data and, only with consent, which ad brought you here."]),
                 ("Why we use it", ["To provide the service, send necessary account emails, bill and meet legal obligations, and, only with your consent, measure ads.",
                                    "The assistant only asks for what is needed to book. It never asks for medical history or payment card details."]),
                 ("How long we keep it", ["Assistant conversations are held in memory only and deleted within a few hours. Bookings and accounts are kept for the life of the contract and then as required by law."]),
-                ("Who we share it with", ["We do not sell or share personal information for cross-context behavioral advertising. We use these service providers to run CitaBot:"]),
+                ("Who we share it with", ["We do not sell or share personal information for cross-context behavioral advertising. We use these service providers to run CitaFox:"]),
                 ("International transfers", ["Some providers are in the United States. Transfers from the EU rely on the EU-US Data Privacy Framework or the European Commission's standard contractual clauses."]),
                 ("Your rights", [f"Depending on where you live (GDPR in the EU, CCPA/CPRA in California and similar US state laws), you can ask to access, correct, delete or port your data, and to opt out. Write to {mail}. We will not discriminate against you for exercising these rights.",
                                  "EU residents may also complain to their data protection authority."]),
             ],
             "terms": [
-                ("The service", ["CitaBot provides an AI assistant that answers a business's customers by chat, messaging and phone, and books appointments into its calendar."]),
+                ("The service", ["CitaFox provides an AI assistant that answers a business's customers by chat, messaging and phone, and books appointments into its calendar."]),
                 ("Trial and subscription", ["The first 14 days are free, no card required. After that the service is billed monthly according to your plan. You can cancel anytime; cancellation takes effect at the end of the paid period. Prices exclude taxes."]),
                 ("Your responsibilities", ["Configure your services, prices, hours and staff correctly and review bookings in your dashboard.",
                                            "Inform your customers about data processing and comply with applicable laws, including telemarketing and messaging rules (such as the TCPA in the US).",
@@ -162,14 +162,14 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
     return {
         "legal": [
             ("Владелец сайта", [f"{n}, налоговый номер {tid}, адрес: {addr} ({ctry}). Email: {mail}."]),
-            ("Что такое CitaBot", ["Программный сервис, с помощью которого бизнес отвечает клиентам и ведёт запись через ИИ-ассистента."]),
+            ("Что такое CitaFox", ["Программный сервис, с помощью которого бизнес отвечает клиентам и ведёт запись через ИИ-ассистента."]),
             ("Ответственность за содержание", ["Каждый бизнес сам отвечает за то, что настроил в своём ассистенте: услуги, цены, график."]),
             ("Применимое право", ["Право Испании."]),
         ],
         "privacy": [
             ("Кто обрабатывает данные", [f"Ответственный (контролёр): {n}, налоговый номер {tid}, {addr}. Контакт: {mail}."]
              + ([f"Представитель в ЕС (ст. 27 GDPR): {c['eu_rep']}."] if c.get("eu_rep") else []) + [
-                                         "Если вы клиент бизнеса, который пользуется CitaBot (например, записываетесь в салон), за ваши данные отвечает этот бизнес, а мы обрабатываем их по его поручению (ст. 28 GDPR)."]),
+                                         "Если вы клиент бизнеса, который пользуется CitaFox (например, записываетесь в салон), за ваши данные отвечает этот бизнес, а мы обрабатываем их по его поручению (ст. 28 GDPR)."]),
             ("Какие данные", ["Бизнесы: имя и email аккаунта, данные бизнеса, платёжные данные.",
                               "Клиенты бизнесов: имя, телефон, услуга и краткий повод записи, язык и переписка с ассистентом.",
                               "Посетители сайта: технические данные и, только с вашего согласия, рекламный источник визита."]),
@@ -181,7 +181,7 @@ def sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
             ("Ваши права", [f"Вы можете запросить доступ, исправление, удаление, ограничение, перенос данных и возразить против обработки, написав на {mail}. Жалобу можно подать в надзорный орган, в Испании это AEPD (www.aepd.es)."]),
         ],
         "terms": [
-            ("Сервис", ["CitaBot — ИИ-ассистент, который отвечает клиентам бизнеса в чате, мессенджерах и по телефону и записывает их в расписание."]),
+            ("Сервис", ["CitaFox — ИИ-ассистент, который отвечает клиентам бизнеса в чате, мессенджерах и по телефону и записывает их в расписание."]),
             ("Пробный период и подписка", ["Первые 14 дней бесплатно, без карты. Затем — ежемесячная подписка по выбранному тарифу. Отменить можно в любой момент, отмена действует с конца оплаченного периода. Цены указаны без налогов."]),
             ("Обязанности бизнеса", ["Правильно настроить услуги, цены, график и сотрудников и проверять записи в кабинете.",
                                      "Сообщать клиентам об обработке их данных и иметь для неё законное основание.",
