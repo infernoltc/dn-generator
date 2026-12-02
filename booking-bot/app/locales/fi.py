@@ -426,7 +426,7 @@ def legal_sections(page: str, c: dict) -> list[tuple[str, list[str]]]:
         ],
         "terms": [
             ("Palvelu", ["CitaFox tarjoaa tekoälyavustajan, joka vastaa yrityksen asiakkaille chatissa, viestisovelluksissa ja puhelimessa ja varaa ajat yrityksen kalenteriin."]),
-            ("Kokeilu ja tilaus", ["Ensimmäiset 14 päivää ovat maksuttomia, eikä korttia tarvita. Sen jälkeen palvelu laskutetaan kuukausittain valitsemasi paketin mukaan. Voit perua milloin tahansa; peruutus tulee voimaan maksetun jakson päättyessä. Hinnat eivät sisällä veroja."]),
+            ("Kokeilu ja tilaus", ["Ensimmäiset 14 päivää ovat maksuttomia, eikä korttia tarvita. Sen jälkeen palvelu laskutetaan kuukausittain valitsemasi paketin mukaan. Jokainen paketti sisältää hinnastosivulla ilmoitetun määrän keskusteluja (ja tarvittaessa puheluminuutteja) kuukaudessa; sen ylittävä käyttö lisätään seuraavaan laskuun siellä julkaistulla hinnalla, ja ilmoitamme sähköpostitse 80 %:n ja 100 %:n kohdalla. Voit perua milloin tahansa; peruutus tulee voimaan maksetun jakson päättyessä. Hinnat eivät sisällä veroja."]),
             ("Velvollisuutesi", ["Määritä palvelut, hinnat, aukioloajat ja henkilökunta oikein ja tarkista varaukset hallintapaneelissasi.",
                                  "Kerro asiakkaillesi tietojen käsittelystä ja noudata sovellettavia lakeja, mukaan lukien puhelinmarkkinointia ja viestintää koskevat säännöt (kuten TCPA Yhdysvalloissa).",
                                  "Älä käytä palvelua pyytämättömään markkinointiin tai lainvastaisiin tarkoituksiin."]),

@@ -378,6 +378,37 @@ class TenantRepo:
         r = self.db.one("SELECT messages FROM usage WHERE tenant_id=? AND day=?", (tenant_id, day))
         return r["messages"] if r else 0
 
+    def _bump(self, tenant_id: str, column: str, amount: int) -> None:
+        day = now_utc().date().isoformat()
+        self.db.execute(
+            f"INSERT INTO usage (tenant_id, day, {column}) VALUES (?,?,?) "
+            f"ON CONFLICT(tenant_id, day) DO UPDATE SET {column} = {column} + excluded.{column}",
+            (tenant_id, day, amount))
+
+    def count_conversation(self, tenant_id: str) -> int:
+        """Новый разговор клиента с ботом. Возвращает число разговоров за текущий месяц."""
+        self._bump(tenant_id, "conversations", 1)
+        return self.month_usage(tenant_id)["conversations"]
+
+    def add_voice_seconds(self, tenant_id: str, seconds: int) -> None:
+        if seconds > 0:
+            self._bump(tenant_id, "voice_seconds", int(seconds))
+
+    def month_usage(self, tenant_id: str, month: str | None = None) -> dict:
+        """{'conversations': N, 'minutes': M} за месяц «YYYY-MM» (по умолчанию текущий, UTC)."""
+        month = month or now_utc().strftime("%Y-%m")
+        r = self.db.one("SELECT SUM(conversations) AS c, SUM(voice_seconds) AS s FROM usage "
+                        "WHERE tenant_id=? AND substr(day, 1, 7)=?", (tenant_id, month))
+        secs = (r["s"] or 0) if r else 0
+        return {"conversations": (r["c"] or 0) if r else 0, "minutes": (secs + 59) // 60}
+
+    def alert_once(self, tenant_id: str, level: int) -> bool:
+        """True, если предупреждение этого уровня в этом месяце ещё не отправлялось (и отмечает его)."""
+        month = now_utc().strftime("%Y-%m")
+        cur = self.db.execute("INSERT OR IGNORE INTO usage_alerts (tenant_id, month, level, sent_at) VALUES (?,?,?,?)",
+                              (tenant_id, month, level, now_utc().isoformat()))
+        return cur.rowcount == 1
+
     def usage_last_days(self, tenant_id: str, days: int = 30) -> int:
         since = (now_utc().date() - timedelta(days=days)).isoformat()
         r = self.db.one("SELECT SUM(messages) AS m FROM usage WHERE tenant_id=? AND day>=?", (tenant_id, since))

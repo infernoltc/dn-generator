@@ -21,6 +21,8 @@
   </div>
 </div>
 
+{% with tenant = target %}{% include "_usage.html" %}{% endwith %}
+
 <div class="grid2">
   <div class="card">
     <h2>{{ t('ops_plan_trial') }}</h2>

@@ -426,7 +426,7 @@ def legal_sections(page: str, c: dict) -> list[tuple[str, list[str]]]:
         ],
         "terms": [
             ("Der Dienst", ["CitaFox stellt einen KI-Assistenten bereit, der die Kund:innen eines Unternehmens per Chat, Messenger und Telefon betreut und Termine in dessen Kalender bucht."]),
-            ("Testphase und Abonnement", ["Die ersten 14 Tage sind kostenlos, keine Karte erforderlich. Danach wird der Dienst monatlich gemäß Ihrem Tarif abgerechnet. Sie können jederzeit kündigen; die Kündigung wird zum Ende des bezahlten Zeitraums wirksam. Die Preise verstehen sich zuzüglich Steuern."]),
+            ("Testphase und Abonnement", ["Die ersten 14 Tage sind kostenlos, keine Karte erforderlich. Danach wird der Dienst monatlich gemäß Ihrem Tarif abgerechnet. Jeder Tarif enthält eine monatliche Anzahl von Gesprächen (und ggf. Anrufminuten), die auf der Preisseite angegeben ist; Nutzung darüber hinaus wird zum dort veröffentlichten Preis mit der nächsten Rechnung abgerechnet, und wir informieren Sie per E-Mail bei 80 % und 100 %. Sie können jederzeit kündigen; die Kündigung wird zum Ende des bezahlten Zeitraums wirksam. Die Preise verstehen sich zuzüglich Steuern."]),
             ("Ihre Pflichten", ["Konfigurieren Sie Ihre Leistungen, Preise, Öffnungszeiten und Ihr Team korrekt und prüfen Sie die Buchungen in Ihrem Dashboard.",
                                 "Informieren Sie Ihre Kund:innen über die Datenverarbeitung und halten Sie die geltenden Gesetze ein, einschließlich der Vorschriften zu Telefonmarketing und Nachrichtenversand (etwa des TCPA in den USA).",
                                 "Nutzen Sie den Dienst nicht für unerwünschte Werbung oder rechtswidrige Zwecke."]),

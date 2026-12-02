@@ -157,7 +157,7 @@ def _sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
             ],
             "terms": [
                 ("El servicio", ["CitaFox ofrece un asistente de IA que atiende a los clientes del negocio por chat, mensajería y teléfono, y gestiona citas en su agenda."]),
-                ("Prueba y suscripción", ["Los primeros 14 días son gratuitos y sin tarjeta. Después, el servicio se presta mediante suscripción mensual según el plan elegido. Puede cancelar en cualquier momento; la cancelación surte efecto al final del periodo pagado.",
+                ("Prueba y suscripción", ["Los primeros 14 días son gratuitos y sin tarjeta. Después, el servicio se presta mediante suscripción mensual según el plan elegido. Cada plan incluye un número de conversaciones (y, en su caso, minutos de llamadas) al mes, indicado en la página de precios; el uso por encima se factura en la siguiente factura a la tarifa publicada allí, y se le avisa por email al llegar al 80% y al 100%. Puede cancelar en cualquier momento; la cancelación surte efecto al final del periodo pagado.",
                                           "Los precios se muestran sin impuestos."]),
                 ("Responsabilidades del negocio", ["Configurar correctamente servicios, precios, horarios y personal, y revisar las citas en su panel.",
                                                    "Informar a sus clientes sobre el tratamiento de datos y contar con base legal para ello.",
@@ -198,7 +198,7 @@ def _sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
             ],
             "terms": [
                 ("The service", ["CitaFox provides an AI assistant that answers a business's customers by chat, messaging and phone, and books appointments into its calendar."]),
-                ("Trial and subscription", ["The first 14 days are free, no card required. After that the service is billed monthly according to your plan. You can cancel anytime; cancellation takes effect at the end of the paid period. Prices exclude taxes."]),
+                ("Trial and subscription", ["The first 14 days are free, no card required. After that the service is billed monthly according to your plan. Each plan includes a number of conversations (and, where applicable, call minutes) per month, shown on the pricing page; usage above it is added to your next invoice at the rate published there, and we email you at 80% and 100%. You can cancel anytime; cancellation takes effect at the end of the paid period. Prices exclude taxes."]),
                 ("Your responsibilities", ["Configure your services, prices, hours and staff correctly and review bookings in your dashboard.",
                                            "Inform your customers about data processing and comply with applicable laws, including telemarketing and messaging rules (such as the TCPA in the US).",
                                            "Do not use the service for unsolicited marketing or unlawful purposes."]),
@@ -235,7 +235,7 @@ def _sections(lang: str, page: str, c: dict) -> list[tuple[str, list[str]]]:
         ],
         "terms": [
             ("Сервис", ["CitaFox — ИИ-ассистент, который отвечает клиентам бизнеса в чате, мессенджерах и по телефону и записывает их в расписание."]),
-            ("Пробный период и подписка", ["Первые 14 дней бесплатно, без карты. Затем — ежемесячная подписка по выбранному тарифу. Отменить можно в любой момент, отмена действует с конца оплаченного периода. Цены указаны без налогов."]),
+            ("Пробный период и подписка", ["Первые 14 дней бесплатно, без карты. Затем — ежемесячная подписка по выбранному тарифу. В каждый тариф входит указанное на странице цен число разговоров (и, где есть, минут звонков) в месяц; использование сверх него добавляется к следующему счёту по опубликованной там цене, а при 80% и 100% мы предупреждаем по email. Отменить можно в любой момент, отмена действует с конца оплаченного периода. Цены указаны без налогов."]),
             ("Обязанности бизнеса", ["Правильно настроить услуги, цены, график и сотрудников и проверять записи в кабинете.",
                                      "Сообщать клиентам об обработке их данных и иметь для неё законное основание.",
                                      "Не использовать сервис для спама и незаконных целей."]),

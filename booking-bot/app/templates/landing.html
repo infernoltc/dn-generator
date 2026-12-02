@@ -18,6 +18,7 @@ nav{display:flex;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
 .spacer{flex:1}
 .langsel{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 13px system-ui,sans-serif;padding:7px 10px}
 .prices[hidden]{display:none !important}
+.lim{font-size:13px;font-weight:600;margin-top:8px}
 .langs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
 .langs a{color:var(--muted);font:600 13px system-ui,sans-serif;padding:7px 10px;text-decoration:none}
 .langs a.on{background:var(--brand);color:var(--on-brand)}
@@ -139,11 +140,11 @@ footer{padding:32px 0;color:var(--muted);font-size:13px;border-top:1px solid var
   <h2>{{ x('price_t') }}</h2>
   {% for r, cur, sym in [('eu', 'EUR', '€'), ('us', 'USD', '$')] %}{% set pr = plan_prices(cur) %}{% set sfx = '_us' if r == 'us' else '' %}
   <div class="grid prices" data-region="{{ r }}" style="margin-top:20px"{% if r == 'us' %} hidden{% endif %}>
-    <div class="card"><h3>{{ x('p1_t' ~ sfx) }}</h3><div class="amount">{{ sym }}{{ pr.basic }}<small>{{ x('per_month') }}</small></div><p>{{ x('p1' ~ sfx) }}</p></div>
-    <div class="card hl"><h3>{{ x('p2_t' ~ sfx) }}</h3><div class="amount">{{ sym }}{{ pr.pro }}<small>{{ x('per_month') }}</small></div><p>{{ x('p2' ~ sfx) }}</p></div>
-    <div class="card"><h3>{{ x('p3_t' ~ sfx) }}</h3><div class="amount">{{ sym }}{{ pr.voice }}<small>{{ x('per_month') }}</small></div><p>{{ x('p3' ~ sfx) }}</p></div>
+    <div class="card"><h3>{{ x('p1_t' ~ sfx) }}</h3><div class="amount">{{ sym }}{{ pr.basic }}<small>{{ x('per_month') }}</small></div><p>{{ x('p1' ~ sfx) }}</p><p class="lim">{{ limit_line('basic', cur) }}</p></div>
+    <div class="card hl"><h3>{{ x('p2_t' ~ sfx) }}</h3><div class="amount">{{ sym }}{{ pr.pro }}<small>{{ x('per_month') }}</small></div><p>{{ x('p2' ~ sfx) }}</p><p class="lim">{{ limit_line('pro', cur) }}</p></div>
+    <div class="card"><h3>{{ x('p3_t' ~ sfx) }}</h3><div class="amount">{{ sym }}{{ pr.voice }}<small>{{ x('per_month') }}</small></div><p>{{ x('p3' ~ sfx) }}</p><p class="lim">{{ limit_line('voice', cur) }}</p></div>
   </div>
-  <p class="sub prices" data-region="{{ r }}" style="margin-top:12px;font-size:13px"{% if r == 'us' %} hidden{% endif %}>{{ x('price_note' ~ sfx) }}</p>
+  <p class="sub prices" data-region="{{ r }}" style="margin-top:12px;font-size:13px"{% if r == 'us' %} hidden{% endif %}>{{ x('price_note' ~ sfx) }} {{ overage_note(cur) }}</p>
   {% endfor %}
 </section>
 <script>

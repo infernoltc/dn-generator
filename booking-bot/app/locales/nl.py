@@ -427,7 +427,7 @@ def legal_sections(page: str, c: dict) -> list[tuple[str, list[str]]]:
         ],
         "terms": [
             ("De dienst", ["CitaFox levert een AI-assistent die de klanten van een bedrijf te woord staat via chat, berichtenapps en telefoon, en afspraken in de agenda van het bedrijf inplant."]),
-            ("Proefperiode en abonnement", ["De eerste 14 dagen zijn gratis, zonder creditcard. Daarna wordt de dienst maandelijks gefactureerd volgens uw abonnement. U kunt op elk moment opzeggen; de opzegging gaat in aan het einde van de betaalde periode. Prijzen zijn exclusief belastingen."]),
+            ("Proefperiode en abonnement", ["De eerste 14 dagen zijn gratis, zonder creditcard. Daarna wordt de dienst maandelijks gefactureerd volgens uw abonnement. Elk abonnement bevat een aantal gesprekken (en, indien van toepassing, belminuten) per maand, vermeld op de prijspagina; gebruik daarboven wordt tegen het daar gepubliceerde tarief bij uw volgende factuur opgeteld, en we mailen u bij 80% en 100%. U kunt op elk moment opzeggen; de opzegging gaat in aan het einde van de betaalde periode. Prijzen zijn exclusief belastingen."]),
             ("Uw verantwoordelijkheden", ["Uw diensten, prijzen, openingstijden en medewerkers correct instellen en de afspraken in uw dashboard controleren.",
                                           "Uw klanten informeren over de verwerking van gegevens en voldoen aan de toepasselijke wetgeving, waaronder regels voor telemarketing en berichten (zoals de TCPA in de VS).",
                                           "De dienst niet gebruiken voor ongevraagde marketing of onrechtmatige doeleinden."]),

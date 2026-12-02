@@ -426,7 +426,7 @@ def legal_sections(page: str, c: dict) -> list[tuple[str, list[str]]]:
         ],
         "terms": [
             ("Il servizio", ["CitaFox fornisce un assistente IA che risponde ai clienti di un'attività via chat, app di messaggistica e telefono, e registra gli appuntamenti nella sua agenda."]),
-            ("Prova e abbonamento", ["I primi 14 giorni sono gratuiti, senza carta. Successivamente il servizio è fatturato mensilmente in base al piano scelto. È possibile disdire in qualsiasi momento; la disdetta ha effetto alla fine del periodo già pagato. I prezzi si intendono al netto delle imposte."]),
+            ("Prova e abbonamento", ["I primi 14 giorni sono gratuiti, senza carta. Successivamente il servizio è fatturato mensilmente in base al piano scelto. Ogni piano include un numero di conversazioni (e, se previsto, minuti di chiamate) al mese, indicato nella pagina prezzi; l'utilizzo oltre tale limite viene aggiunto alla fattura successiva alla tariffa ivi pubblicata, e ti avvisiamo via email all'80% e al 100%. È possibile disdire in qualsiasi momento; la disdetta ha effetto alla fine del periodo già pagato. I prezzi si intendono al netto delle imposte."]),
             ("Le Sue responsabilità", ["Configurare correttamente servizi, prezzi, orari e staff e verificare le prenotazioni nel proprio pannello.",
                                        "Informare i propri clienti sul trattamento dei dati e rispettare le leggi applicabili, comprese le norme su telemarketing e messaggistica (come il TCPA negli Stati Uniti).",
                                        "Non utilizzare il servizio per comunicazioni commerciali non richieste o per scopi illeciti."]),

@@ -330,10 +330,11 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
         <h3>{{ plans[key][0] }}</h3>
         <div class="price">{{ money(amount, currency) }}<small>{{ per_month }}</small></div>
         <p>{{ plans[key][1] }}</p>
+        <p style="font-size:13px;font-weight:600">{{ limit_line(key, currency) }}</p>
         <a class="btn {{ '' if key == 'pro' else 'ghost' }} sm" href="{{ signup_url }}">{{ cta }}</a>
       </div>
     {% endfor %}</div>
-    <p class="note">{{ price_note }}</p>
+    <p class="note">{{ price_note }} {{ overage_note(currency) }}</p>
   </section>
 
   <section style="padding-top:0">

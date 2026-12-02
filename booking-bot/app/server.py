@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import billing
+from . import billing, limits
 from .agent import BookingAgent, Reply, Session, SessionManager
 from .channels import sms, telegram, voice, whatsapp
 from .config import WEEKDAYS, Business, ConfigError, Settings, load_settings
@@ -200,7 +200,10 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                 "lang_labels": LANG_LABELS, "ads_id": settings.google_ads_id,
                 "conversion_label": settings.google_ads_conversion_label, "fire_conversion": False,
                 "consent_banner": False, "legal_titles": legal.TITLES[lang if lang in legal.LEGAL_LANGS else ("es" if lang == "ca" else "en")],
-                "chat_extra": locales.CHAT, "consent_extra": locales.CONSENT}
+                "chat_extra": locales.CHAT, "consent_extra": locales.CONSENT,
+                "lt": lambda k: limits.text(k, lang), "usage_info": lambda tn: usage_info(tn, lang),
+                "limit_line": lambda plan, cur: limits.limit_line(plan, cur, lang),
+                "overage_note": lambda cur: limits.overage_note(cur, lang)}
         resp = templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status)
         if request.query_params.get("lang") in UI_LANGS + LANDING_LANGS:
             resp.set_cookie("lang", request.query_params["lang"], max_age=365 * 24 * 3600, samesite="lax")
@@ -209,6 +212,28 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     def is_operator(user: dict | None) -> bool:
         operators = {e.strip().lower() for e in settings.operator_emails.split(",") if e.strip()}
         return bool(user and user["email"] in operators and user["email_verified_at"])
+
+    def usage_info(tenant: Tenant, lang: str) -> dict:
+        """Использование за месяц для кабинета: разговоры и минуты против лимита тарифа, перерасход."""
+        used = repo.month_usage(tenant.id)
+        lim = limits.limits_for(tenant.plan, tenant.currency)
+        info = {"limited": bool(lim), "conv": used["conversations"], "min": used["minutes"], "over_text": "",
+                "upgrade": False}
+        if not lim:
+            return info
+        pct = lambda a, b: min(100, a * 100 // b) if b else 0  # noqa: E731
+        info.update(conv_lim=lim["conversations"], conv_pct=pct(used["conversations"], lim["conversations"]),
+                    min_lim=lim["minutes"], min_pct=pct(used["minutes"], lim["minutes"]))
+        extra_c, extra_m, total = limits.overage_cost(tenant.plan, tenant.currency, used["conversations"],
+                                                      used["minutes"])
+        if total:
+            info["over_text"] = limits.text("usage_over", lang).format(
+                c=extra_c, m=extra_m, sum=limits.money(total, tenant.currency, lang))
+            prices = billing.plan_prices(tenant.currency)
+            order = list(prices)
+            nxt = order[order.index(tenant.plan) + 1] if tenant.plan in order[:-1] else None
+            info["upgrade"] = bool(nxt and total >= prices[nxt] - prices[tenant.plan])
+        return info
 
     def app_ctx(request: Request, user: dict, tenant: Tenant) -> dict:
         return {"user": user, "tenant": tenant, "csrf": csrf_token(user["id"]), "base": base_url(request),
@@ -263,6 +288,26 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                 subject = text.split("\n", 1)[0] + " — " + str(tenant.config.get("name", ""))
                 await mailer.send(owner["email"], subject, text + f"\n\n{settings.public_base_url.rstrip('/')}/app")
 
+    async def usage_alert(tenant: Tenant, used: int, limit: int) -> None:
+        """Одно письмо/сообщение владельцу за месяц на каждом пороге (80% и 100% лимита разговоров)."""
+        pct = used * 100 // max(limit, 1)
+        level = max((lv for lv in limits.WARN_LEVELS if pct >= lv), default=0)
+        if not level or not repo.alert_once(tenant.id, level):
+            return
+        lang = tenant.ui_lang
+        text = limits.text("alert_80", lang).format(
+            pct=min(pct, 100), used=used, limit=limit,
+            c=limits.money(limits.OVERAGE["conversation"], tenant.currency, lang))
+        try:
+            if tenant.telegram_token and tenant.owner_tg_chat_id:
+                await telegram.send_message(tenant.telegram_token, tenant.owner_tg_chat_id, text)
+            owner = repo.owner_of(tenant.id)
+            if owner and owner["email_verified_at"]:
+                await mailer.send(owner["email"], text.split(":", 1)[0] + f": {min(pct, 100)}%",
+                                  text + f"\n\n{settings.public_base_url.rstrip('/')}/app/billing")
+        except Exception:  # noqa: BLE001 — предупреждение не должно мешать разговору
+            log.exception("usage alert failed for %s", tenant.id)
+
     async def handle_message(tenant: Tenant, session: Session, text: str) -> Reply:
         """Общая точка входа для всех текстовых каналов: проверки тарифа и лимитов, затем бот."""
         business, _, agent = runtime.get(tenant)
@@ -276,6 +321,15 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         used = repo.count_message(tenant.id)
         if tenant.plan == "trial" and used > trial_daily_cap:
             return Reply(t("inactive_bot", lang), ended=True)
+        if not session.messages and session.channel != "voice":  # новый разговор: считаем по тарифу
+            lim = limits.limits_for(tenant.plan, tenant.currency)
+            month = repo.month_usage(tenant.id)["conversations"]
+            if lim and month >= lim["conversations"] * limits.HARD_CAP_FACTOR:
+                log.warning("Tenant %s hit the conversation hard cap (%s)", tenant.id, month)
+                return Reply(t("inactive_bot", lang), ended=True)
+            month = repo.count_conversation(tenant.id)
+            if lim:
+                await usage_alert(tenant, month, lim["conversations"])
         reply: Reply = await asyncio.to_thread(agent.reply, session, text[:2000])
         for ev in reply.events:
             await notify_owner(tenant, ev)
@@ -317,7 +371,9 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
             "ads_id": settings.google_ads_id, "conversion_label": "", "fire_conversion": False, "consent_banner": True,
             "legal_titles": legal.TITLES[ctx["lang"]], "theme_key": theme_key,
             "theme_light": css_vars(theme["light"]), "theme_dark": css_vars(theme["dark"]),
-            "theme_color": theme["light"]["teal"]})
+            "theme_color": theme["light"]["teal"],
+            "limit_line": lambda plan, cur: limits.limit_line(plan, cur, ctx["lang"]),
+            "overage_note": lambda cur: limits.overage_note(cur, ctx["lang"])})
 
     def legal_page(page: str, request: Request) -> HTMLResponse:
         lang = pick_lang([request.query_params.get("lang"), request.cookies.get("lang"),
@@ -1147,6 +1203,11 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         tenant = voice_tenant(params)
         if tenant and params.get("CallStatus") in ("completed", "failed", "busy", "no-answer", "canceled"):
             sessions.drop(call_key(tenant, params))
+            if params.get("CallStatus") == "completed":  # минуты звонков по тарифу
+                try:
+                    repo.add_voice_seconds(tenant.id, int(params.get("CallDuration") or 0))
+                except ValueError:
+                    pass
         return PlainTextResponse("ok")
 
     return app

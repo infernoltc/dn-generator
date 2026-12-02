@@ -94,6 +94,13 @@ CREATE TABLE IF NOT EXISTS usage (
     messages INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (tenant_id, day)
 );
+CREATE TABLE IF NOT EXISTS usage_alerts (
+    tenant_id TEXT NOT NULL,
+    month TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    sent_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, month, level)
+);
 """
 
 
@@ -120,7 +127,9 @@ class Database:
                   "last_login_at": "TEXT"},
         "tenants": {"source": "TEXT", "notify_email": "INTEGER NOT NULL DEFAULT 1",
                     "gcal_refresh_token": "TEXT", "gcal_email": "TEXT", "gcal_calendar_id": "TEXT"},
-        "bookings": {"gcal_event_id": "TEXT"},  # откуда пришёл бизнес: utm-метки, gclid, рекламный лендинг
+        "bookings": {"gcal_event_id": "TEXT"},
+        # разговоры и секунды звонков за день: из них считаются лимиты тарифа (app/limits.py)
+        "usage": {"conversations": "INTEGER NOT NULL DEFAULT 0", "voice_seconds": "INTEGER NOT NULL DEFAULT 0"},  # откуда пришёл бизнес: utm-метки, gclid, рекламный лендинг
     }
 
     def _migrate(self) -> None:

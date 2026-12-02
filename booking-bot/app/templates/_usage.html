@@ -1,0 +1,16 @@
+{% set u = usage_info(tenant) %}
+<div class="card" id="usage">
+  <h2>{{ lt('usage_t') }}</h2>
+  {% if u.limited %}
+    <p class="small" style="margin-bottom:4px">{{ lt('usage_conv') }}: <b>{{ u.conv }}</b> / {{ u.conv_lim }}</p>
+    <div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden"><div style="height:100%;width:{{ u.conv_pct }}%;background:{{ '#d9534f' if u.conv_pct >= 100 else ('#f0ad4e' if u.conv_pct >= 80 else 'var(--brand)') }}"></div></div>
+    {% if u.min_lim %}
+    <p class="small" style="margin:12px 0 4px">{{ lt('usage_min') }}: <b>{{ u.min }}</b> / {{ u.min_lim }}</p>
+    <div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden"><div style="height:100%;width:{{ u.min_pct }}%;background:{{ '#d9534f' if u.min_pct >= 100 else ('#f0ad4e' if u.min_pct >= 80 else 'var(--brand)') }}"></div></div>
+    {% endif %}
+    {% if u.over_text %}<p class="small" style="margin-top:12px">{{ u.over_text }}{% if u.upgrade %} · <a href="/app/billing">{{ lt('usage_upgrade') }} →</a>{% endif %}</p>{% endif %}
+  {% else %}
+    <p class="small">{{ lt('usage_conv') }}: <b>{{ u.conv }}</b>{% if u.min %} · {{ lt('usage_min') }}: <b>{{ u.min }}</b>{% endif %}</p>
+    {% if tenant.plan == 'trial' %}<p class="muted small">{{ lt('usage_unlimited') }}</p>{% endif %}
+  {% endif %}
+</div>

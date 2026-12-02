@@ -11,12 +11,15 @@
     <h2>{{ t('plan_' ~ key ~ ('_usd' if currency == 'USD' else '')) }}</h2>
     <div class="stat">{{ money(amount, currency) }}<span class="small muted">{{ t('b_month') }}</span></div>
     <p class="muted small">{{ t('plan_' ~ key ~ '_d' ~ ('_usd' if currency == 'USD' else '')) }}</p>
+    <p class="small"><b>{{ limit_line(key, currency) }}</b></p>
     {% if stripe_ready and tenant.plan != key %}
     <form method="post" action="/app/billing/checkout"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="plan" value="{{ key }}"><button class="btn">{{ t('b_subscribe') }}</button></form>
     {% endif %}
   </div>
   {% endfor %}
 </div>
+<p class="muted small">{{ overage_note(currency) }}</p>
+{% include "_usage.html" %}
 {% if stripe_ready and tenant.stripe_customer_id %}
 <form method="post" action="/app/billing/portal"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost">{{ t('b_manage') }}</button></form>
 {% endif %}
