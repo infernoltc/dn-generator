@@ -268,7 +268,8 @@ TOOLS = [
     },
     {
         "name": "end_conversation",
-        "description": "Call after your goodbye message when the conversation is finished. On phone calls this hangs up.",
+        "description": ("Call when the conversation is finished, in the same reply as your goodbye text to the client "
+                        "(write the goodbye first, then call this). On phone calls this hangs up."),
         "strict": True,
         "input_schema": {
             "type": "object",

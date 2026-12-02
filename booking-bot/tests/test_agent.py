@@ -110,3 +110,28 @@ def test_text_next_to_tool_call_is_not_shown(clinic, store):
     reply = agent.reply(session, "Quiero una limpieza mañana")
     assert reply.text == "¿Viene por seguro o como paciente privado?"
     assert "Ask insurance" not in reply.text
+
+
+def test_no_text_after_end_conversation(clinic, store):
+    """После прощания модель не вызывается снова: её служебный отчёт не должен попасть клиенту."""
+    client = FakeClient([
+        [text("¡Hasta pronto, Laura!"), tool("t1", "end_conversation", {"reason": "completed"})],
+        [text("Laura's appointment is booked. I said goodbye and closed the conversation.")],
+    ])
+    agent = BookingAgent(clinic, store, Settings(), client=client)
+    session = SessionManager().get("web:x", "web")
+    r = agent.reply(session, "Nada más, gracias")
+    assert r.ended and r.text == "¡Hasta pronto, Laura!"
+    assert len(client.calls) == 1
+
+
+def test_goodbye_after_silent_end_conversation(clinic, store):
+    """Если модель закрыла разговор без текста, даём ей написать прощание, а не заглушку."""
+    client = FakeClient([
+        [tool("t1", "end_conversation", {"reason": "completed"})],
+        [text("¡Hasta pronto!")],
+    ])
+    agent = BookingAgent(clinic, store, Settings(), client=client)
+    session = SessionManager().get("web:y", "web")
+    r = agent.reply(session, "Nada más, gracias")
+    assert r.ended and r.text == "¡Hasta pronto!"

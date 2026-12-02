@@ -158,6 +158,11 @@ class BookingAgent:
                                 "content": json.dumps(result, ensure_ascii=False), "is_error": is_error})
             # Все результаты инструментов — одним сообщением.
             session.messages.append({"role": "user", "content": results})
+            if ended and texts:
+                # Разговор закрыт и прощание уже сказано. Ещё один вызов модели дал бы только
+                # служебный отчёт («записала, попрощалась»), который клиенту показывать нельзя.
+                # Если прощания ещё нет — даём модели его написать.
+                break
         else:
             log.warning("Too many tool rounds in session %s", session.id)
 

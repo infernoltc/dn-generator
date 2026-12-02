@@ -209,7 +209,7 @@ def _env(name: str, default: str = ""):
 @dataclass
 class Settings:
     anthropic_api_key: str = _env("ANTHROPIC_API_KEY")
-    model: str = _env("BOT_MODEL", "claude-opus-5-5")
+    model: str = _env("BOT_MODEL", "claude-sonnet-5-5")
     effort: str = _env("BOT_EFFORT", "low")
     db_path: str = _env("DB_PATH", str(BASE_DIR / "data" / "citabot.sqlite3"))
     secret_key: str = _env("SECRET_KEY")
