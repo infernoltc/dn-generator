@@ -141,3 +141,42 @@ def test_privacy_shows_eu_representative():
     for lang, label in [("es", "Representante en la UE"), ("en", "EU representative"), ("ru", "Представитель в ЕС")]:
         page = TestClient(app).get(f"/privacy?lang={lang}").text
         assert label in page and "Calle Mayor 1" in page
+
+
+def test_landing_sells_whatsapp_plan(env):
+    """Калькулятор и цена под кнопкой — по тарифу с WhatsApp: в ЕС €79, в США уже базовый $49."""
+    page = env["http"].get("/l/peluquerias").text
+    assert re.search(r'CitaFox cuesta <b>€79/mes', page) or "€79/mes</b>" in page
+    assert "Después, €79/mes" in page
+    assert "&amp;plan=pro" in page or "&plan=pro" in page
+    us = env["http"].get("/l/us-salons").text
+    assert "Then $49/mo" in us
+
+
+def test_salon_landing_links_salon_demo(env):
+    page = env["http"].get("/l/peluquerias").text
+    assert "/b/demo-salon?lang=es" in page
+    r = env["http"].get("/b/demo-salon")
+    assert r.status_code == 200 and "Lumière" in r.text
+
+
+def test_catalan_landing_signs_up_in_spanish():
+    from app.ad_landings import LANDINGS as L
+    ca = [s for s, p in L.items() if p["lang"] == "ca"]
+    if not ca:
+        pytest.skip("нет каталанских лендингов")
+    _, http = make()
+    assert "lang=es" in http.get(f"/l/{ca[0]}").text
+
+
+def test_chosen_plan_kept_through_signup(env):
+    http, repo = env["http"], env["repo"]
+    assert 'name="plan" value="pro"' in http.get("/signup?niche=hair&plan=pro").text
+    assert 'name="plan"' not in http.get("/signup?plan=gold").text
+    r = http.post("/signup", data={"email": "p@example.com", "password": "supersecret", "business_name": "Plan Salon",
+                                   "niche": "hair", "country": "ES", "plan": "pro"})
+    assert r.status_code == 303
+    tenant = repo.by_slug("plan-salon")
+    assert "plan=pro" in tenant.source
+    billing = http.get("/app/billing").text
+    assert "★" in billing

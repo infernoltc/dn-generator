@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 COMMON = {
-    "cta": "Essai gratuit 14 jours", "cta_note": "Sans carte bancaire · sans engagement · prêt en 10 minutes",
+    "cta": "Essai gratuit 14 jours", "cta_note": "Sans carte bancaire · sans engagement · prêt en 10 minutes", "then": "Ensuite {price}/mois · sans engagement",
     "demo": "Voir l'assistant en action", "how_t": "Comment ça marche",
     "how": [("Inscrivez-vous", "Choisissez votre métier : prestations, durées et horaires sont déjà préremplis."),
             ("Ajustez", "Indiquez vos tarifs, votre équipe et vos horaires. Testez l'assistant comme si vous étiez un client."),

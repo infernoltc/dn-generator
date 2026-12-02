@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 COMMON = {
-    "cta": "14 dagen gratis proberen", "cta_note": "Geen creditcard · geen contract · binnen 10 minuten klaar",
+    "cta": "14 dagen gratis proberen", "cta_note": "Geen creditcard · geen contract · binnen 10 minuten klaar", "then": "Daarna {price}/mnd · maandelijks opzegbaar",
     "demo": "Bekijk de bot in actie", "how_t": "Zo werkt het",
     "how": [("Aanmelden", "Kies uw branche: behandelingen, duur en openingstijden staan al voor u klaar."),
             ("Instellen", "Vul uw prijzen, medewerkers en rooster in. Test de bot alsof u zelf klant bent."),

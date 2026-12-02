@@ -6,6 +6,7 @@
   <p class="muted">{{ t('signup_sub') }}</p>
   {% if error %}<div class="banner err">{{ error }}</div>{% endif %}
   <form method="post" action="/signup">
+    {% if form.plan %}<input type="hidden" name="plan" value="{{ form.plan }}">{% endif %}
     <label for="niche">{{ t('niche') }}</label>
     <select id="niche" name="niche">
       {% for key, n in niches.items() %}<option value="{{ key }}" {{ 'selected' if form.niche == key }}>{{ n.icon }} {{ n.label[lang] or n.label.en }}</option>{% endfor %}

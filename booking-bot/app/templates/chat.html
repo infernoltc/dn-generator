@@ -89,7 +89,8 @@ async function send(text){
 }
 f.addEventListener('submit', e => { e.preventDefault(); const v = t.value.trim(); if (v) send(v); });
 if (langSel) {
-  const pref = (navigator.languages || [navigator.language || '']).map(x => String(x).slice(0,2).toLowerCase()).find(x => [...langSel.options].some(o => o.value === x));
+  const want = [new URLSearchParams(location.search).get('lang') || ''].concat(navigator.languages || [navigator.language || '']);
+  const pref = want.map(x => String(x).slice(0,2).toLowerCase()).find(x => [...langSel.options].some(o => o.value === x));
   if (pref) langSel.value = pref;
   langSel.addEventListener('change', () => { applyLang(); add('msg bot', L().hello); });
 }

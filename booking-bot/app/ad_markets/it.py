@@ -5,7 +5,7 @@ from __future__ import annotations
 # l'assistente nelle demo dà del "Lei" ai clienti.
 
 COMMON = {
-    "cta": "Prova gratis per 14 giorni", "cta_note": "Senza carta · senza vincoli · pronto in 10 minuti",
+    "cta": "Prova gratis per 14 giorni", "cta_note": "Senza carta · senza vincoli · pronto in 10 minuti", "then": "Poi {price}/mese · senza vincoli",
     "demo": "Guarda il bot in azione", "how_t": "Come funziona",
     "how": [("Registrati", "Scegli il tuo settore: servizi, durate e orari sono già impostati."),
             ("Personalizza", "Inserisci prezzi, collaboratori e orari. Prova il bot come se fossi un cliente."),

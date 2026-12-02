@@ -195,7 +195,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
 <div class="wrap">
   <header class="top">
     <a class="logo" href="/l/{{ slug }}"><span class="mark">🦊</span><span>Cita<b>Fox</b></span></a>
-    <a class="btn sm" href="{{ signup_url }}">{{ cta }}</a>
+    <a class="btn sm" href="{{ signup_url }}&plan={{ main_plan }}">{{ cta }}</a>
   </header>
 
   <div class="hero">
@@ -204,10 +204,10 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
       <h1>{{ h1 }}</h1>
       <p class="lead">{{ lead }}</p>
       <div class="cta-row">
-        <a class="btn" href="{{ signup_url }}">{{ cta }} <span class="arrow">→</span></a>
+        <a class="btn" href="{{ signup_url }}&plan={{ main_plan }}">{{ cta }} <span class="arrow">→</span></a>
         {% if demo_link %}<a class="btn ghost" href="{{ demo_link }}" target="_blank" rel="noopener">💬 {{ demo }}</a>{% endif %}
       </div>
-      <p class="note">{{ cta_note }}</p>
+      <p class="note">{{ cta_note }}{% if then %}<br><b>{{ then.replace('{price}', money(main_price, currency)) }}</b>{% endif %}</p>
       <div class="trust">{% for t in trust %}<span>{{ t }}</span>{% endfor %}</div>
     </div>
 
@@ -297,7 +297,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
       <div class="out">
         <span class="muted" style="font-weight:600">{{ calc_lost }}</span>
         <span class="big" id="lost">—</span>
-        <p class="vs">{{ calc_vs }} <b>{{ money(prices.basic, currency) }}{{ per_month }}</b></p>
+        <p class="vs">{{ calc_vs }} <b>{{ money(main_price, currency) }}{{ per_month }}</b></p>
       </div>
     </div>
   </section>
@@ -331,7 +331,7 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
         <div class="price">{{ money(amount, currency) }}<small>{{ per_month }}</small></div>
         <p>{{ plans[key][1] }}</p>
         <p style="font-size:13px;font-weight:600">{{ limit_line(key, currency) }}</p>
-        <a class="btn {{ '' if key == 'pro' else 'ghost' }} sm" href="{{ signup_url }}">{{ cta }}</a>
+        <a class="btn {{ '' if key == 'pro' else 'ghost' }} sm" href="{{ signup_url }}&plan={{ key }}">{{ cta }}</a>
       </div>
     {% endfor %}</div>
     <p class="note">{{ price_note }} {{ overage_note(currency) }}</p>
@@ -345,12 +345,12 @@ footer{padding-block:28px 40px;color:var(--muted);font-size:14px;border-top:1px 
   <div class="band">
     <h2>{{ final_t }}</h2>
     <p>{{ cta_note }}</p>
-    <a class="btn" href="{{ signup_url }}">{{ cta }} <span class="arrow">→</span></a>
+    <a class="btn" href="{{ signup_url }}&plan={{ main_plan }}">{{ cta }} <span class="arrow">→</span></a>
   </div>
 
   <footer><span>© 2026 CitaFox</span><span>{% for p, t in legal_titles.items() %}<a href="/{{ p }}?lang={{ lang }}" style="color:inherit;margin-left:14px">{{ t }}</a>{% endfor %}</span></footer>
 </div>
-<div class="sticky"><a class="btn" href="{{ signup_url }}">{{ cta }} <span class="arrow">→</span></a></div>
+<div class="sticky"><a class="btn" href="{{ signup_url }}&plan={{ main_plan }}">{{ cta }} <span class="arrow">→</span></a></div>
 
 <script>
 (function () {

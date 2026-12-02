@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 COMMON = {
-    "cta": "Kokeile 14 päivää ilmaiseksi", "cta_note": "Ei luottokorttia · ei sitoutumista · valmis 10 minuutissa",
+    "cta": "Kokeile 14 päivää ilmaiseksi", "cta_note": "Ei luottokorttia · ei sitoutumista · valmis 10 minuutissa", "then": "Sen jälkeen {price}/kk · ei sitoutumista",
     "demo": "Katso botti toiminnassa", "how_t": "Näin se toimii",
     "how": [("Rekisteröidy", "Valitse toimialasi: palvelut, kestot ja aukioloajat ovat valmiina pohjana."),
             ("Muokkaa", "Lisää omat hintasi, tiimisi ja työaikasi. Testaa bottia kuin olisit itse asiakas."),

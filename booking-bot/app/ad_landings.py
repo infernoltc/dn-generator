@@ -8,7 +8,7 @@ from __future__ import annotations
 
 COMMON = {
     "es": {
-        "cta": "Probar gratis 14 días", "cta_note": "Sin tarjeta · sin permanencia · listo en 10 minutos",
+        "cta": "Probar gratis 14 días", "cta_note": "Sin tarjeta · sin permanencia · listo en 10 minutos", "then": "Después, {price}/mes · sin permanencia",
         "demo": "Ver el bot en acción", "how_t": "Cómo funciona",
         "how": [("Regístrese", "Elija su sector: servicios, duraciones y horario vienen ya configurados."),
                 ("Ajuste", "Ponga sus precios, su equipo y su horario. Pruebe el bot como si fuera un cliente."),
@@ -29,7 +29,7 @@ COMMON = {
         "footer": "© 2026 CitaFox · Aviso legal · Privacidad · Cookies",
     },
     "ru": {
-        "cta": "Попробовать 14 дней бесплатно", "cta_note": "Без карты · отмена в любой момент · запуск за 10 минут",
+        "cta": "Попробовать 14 дней бесплатно", "cta_note": "Без карты · отмена в любой момент · запуск за 10 минут", "then": "Потом {price}/мес · отмена в любой момент",
         "demo": "Посмотреть бота в деле", "how_t": "Как это работает",
         "how": [("Регистрация", "Выберите сферу — услуги, длительности и график уже настроены."),
                 ("Настройка", "Впишите цены, мастеров и график. Напишите боту как клиент."),
@@ -52,7 +52,7 @@ COMMON = {
 }
 
 COMMON["en"] = {
-    "cta": "Start free 14-day trial", "cta_note": "No credit card · cancel anytime · live in 10 minutes",
+    "cta": "Start free 14-day trial", "cta_note": "No credit card · cancel anytime · live in 10 minutes", "then": "Then {price}/mo · cancel anytime",
     "demo": "See it in action", "how_t": "How it works",
     "how": [("Sign up", "Pick your business type: services, durations and hours come pre-filled."),
             ("Set it up", "Add your prices, staff and hours. Text the bot like a customer would."),
@@ -76,7 +76,7 @@ COMMON["en"] = {
 LANDINGS: dict[str, dict] = {
     # ---------------------------------------------------------------- Испания
     "peluquerias": {
-        "lang": "es", "niche": "hair",
+        "lang": "es", "niche": "hair", "demo_link": "/b/demo-salon?lang=es",
         "title": "Recepcionista IA para peluquerías y centros de estética — CitaFox",
         "desc": "Su peluquería da citas por WhatsApp y web 24/7, aunque esté con las manos ocupadas. Prueba gratis 14 días.",
         "eyebrow": "Para peluquerías y centros de estética",
@@ -96,7 +96,7 @@ LANDINGS: dict[str, dict] = {
         "faq": [("¿Funciona con mi agenda actual?", "Sí, con Google Calendar: cada cita del bot aparece en su calendario y sus propios eventos bloquean ese hueco. Si trabaja con otro programa, díganos cuál: es el siguiente que conectaremos.")],
     },
     "barberias": {
-        "lang": "es", "niche": "barber",
+        "lang": "es", "niche": "barber", "demo_link": "/b/demo-salon?lang=es",
         "title": "Bot de WhatsApp para barberías: citas 24/7 — CitaFox",
         "desc": "Tus clientes reservan con su barbero de siempre por WhatsApp, a cualquier hora. Prueba gratis 14 días.",
         "eyebrow": "Para barberías",
@@ -134,7 +134,7 @@ LANDINGS: dict[str, dict] = {
                      ("🚑 Seguridad", "No da diagnósticos. Ante síntomas graves indica llamar al 112."),
                      ("📞 También por teléfono", "Con el plan Todo incluido atiende llamadas con voz natural.")],
         "faq": [("¿Se integra con Gesden o Clinic Cloud?", "Estamos conectando los programas más usados en clínicas dentales. Cuéntenos cuál usa y lo priorizamos.")],
-        "demo_link": "/b/demo",
+        "demo_link": "/b/demo?lang=es",
     },
     "fisioterapia": {
         "lang": "es", "niche": "massage",

@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import re
 import logging
 import secrets
 import time
@@ -34,6 +35,7 @@ from .landing_texts import LANDING
 from .mailer import Mailer, render_email
 from .niches import COUNTRIES, NICHES
 from .store import Store, normalize_phone
+from .demo_salon import DEMO_SALON
 from .tenants import Signer, SignupError, Tenant, TenantRepo, load_demo_config, now_utc
 
 locales.install()  # подключить переводы de/nl/fi/fr/it/pt до первого запроса
@@ -121,6 +123,12 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                         tenant_id="demo")
         except Exception as e:
             log.warning("demo tenant not created: %s", e)
+    # демо-салон для лендингов парикмахерских и барбершопов (/b/demo-salon)
+    if not repo.get("demo-salon"):
+        try:
+            repo.create(DEMO_SALON, niche="hair", ui_lang="es", slug="demo-salon", plan="demo", tenant_id="demo-salon")
+        except Exception as e:
+            log.warning("demo salon not created: %s", e)
 
     app = FastAPI(title="CitaFox", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
@@ -361,12 +369,18 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         ctx = landing_context(slug)
         if not ctx:
             raise HTTPException(404, "not found")
-        signup_url = f"/signup?niche={ctx['niche']}&lang={ctx['lang'] if ctx['lang'] in UI_LANGS else 'en'}"
+        # каталанцам регистрация на испанском (кабинета на каталанском пока нет)
+        signup_lang = "es" if ctx["lang"] == "ca" else (ctx["lang"] if ctx["lang"] in UI_LANGS else "en")
+        signup_url = f"/signup?niche={ctx['niche']}&lang={signup_lang}"
         # цены: свои для страны (США в долларах) или общие тарифы платформы
         prices = ctx.get("prices") or {k: v["price_eur"] for k, v in billing.PLANS.items()}
+        currency = ctx.get("currency", "EUR")
+        # главный тариф страницы: тот, где есть WhatsApp (в ЕС — «Бизнес», в США — уже базовый)
+        main_plan = ctx.get("main_plan") or ("basic" if currency == "USD" else "pro")
         theme_key, theme = get_theme(request.query_params.get("theme") or settings.landing_theme)
         return templates.TemplateResponse(request, "ad_landing.html", {
             **ctx, "request": request, "base": base_url(request), "signup_url": signup_url,
+            "main_plan": main_plan, "main_price": prices[main_plan],
             "prices": prices, "money": money, "demo_link": ctx.get("demo_link"),
             "ads_id": settings.google_ads_id, "conversion_label": "", "fire_conversion": False, "consent_banner": True,
             "legal_titles": legal.TITLES[ctx["lang"]], "theme_key": theme_key,
@@ -406,6 +420,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         accept = pick_lang([request.headers.get("accept-language")], list(COUNTRIES), "ES")
         niche = request.query_params.get("niche")
         form = {"niche": niche} if niche in NICHES else {}
+        if request.query_params.get("plan") in billing.PLANS:
+            form["plan"] = request.query_params["plan"]
         default_country = "ES" if accept not in COUNTRIES else accept
         # регион с главной (кнопка «$ США» или cookie) важнее языка браузера: от него зависят валюта и тарифы
         if request.query_params.get("region") == "us" and "US" in COUNTRIES:
@@ -416,17 +432,19 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
     @app.post("/signup", response_class=HTMLResponse)
     async def signup(request: Request, email: str = Form(""), password: str = Form(""), business_name: str = Form(""),
                      owner_name: str = Form(""), niche: str = Form("other"), country: str = Form("ES"),
-                     client_langs: str = Form("")):
+                     client_langs: str = Form(""), plan: str = Form("")):
         lang = ui_lang(request)
+        plan = plan if plan in billing.PLANS else ""
         form = {"email": email, "business_name": business_name, "owner_name": owner_name, "niche": niche,
-                "country": country, "client_langs": client_langs}
+                "country": country, "client_langs": client_langs, "plan": plan}
         ctx = {"niches": NICHES, "countries": COUNTRIES, "form": form, "default_country": country}
         if not auth_limiter.allow("signup:" + client_ip(request)):
             return render(request, "signup.html", {**ctx, "error": t("err_rate", lang)}, lang, 429)
         langs = [x.strip().lower()[:2] for x in client_langs.replace(";", ",").split(",") if x.strip()]
         try:
+            source = " ".join(x for x in (source_from(request), f"plan={plan}" if plan else "") if x) or None
             tenant, user_id = repo.signup(email, password, business_name, niche, country, langs, owner_name, lang,
-                                          source=source_from(request))
+                                          source=source)
         except SignupError as e:
             return render(request, "signup.html", {**ctx, "error": t(f"err_{e}", lang)}, lang, 400)
         log.info("signup tenant=%s niche=%s country=%s", tenant.id, niche, country)
@@ -745,6 +763,11 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
         return {"basic": settings.stripe_price_basic, "pro": settings.stripe_price_pro,
                 "voice": settings.stripe_price_voice}.get(plan, "")
 
+    def wanted_plan(tenant: Tenant) -> str | None:
+        """Тариф, который владелец выбрал на рекламной странице до регистрации."""
+        m = re.search(r"(?:^| )plan=(\w+)", tenant.source or "")
+        return m.group(1) if m and m.group(1) in billing.PLANS else None
+
     @app.get("/app/billing", response_class=HTMLResponse)
     def billing_page(request: Request):
         user, tenant = require(request)
@@ -753,6 +776,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None, cli
                                                  "prices": billing.plan_prices(tenant.currency),
                                                  "money": money, "currency": tenant.currency,
                                                  "stripe_ready": bool(settings.stripe_secret_key),
+                                                 "wanted_plan": wanted_plan(tenant),
                                                  "paid": request.query_params.get("paid") == "1",
                                                  "error": request.query_params.get("error")}, lang)
 

@@ -7,13 +7,14 @@
 {% if not stripe_ready %}<div class="banner warn">{{ t('b_not_configured') }}</div>{% endif %}
 <div class="grid3">
   {% for key, amount in prices.items() %}
-  <div class="card" {% if tenant.plan == key %}style="border:2px solid var(--brand)"{% endif %}>
-    <h2>{{ t('plan_' ~ key ~ ('_usd' if currency == 'USD' else '')) }}</h2>
+  {%- set chosen = tenant.plan not in prices and wanted_plan == key %}
+  <div class="card" {% if tenant.plan == key or chosen %}style="border:2px solid var(--brand)"{% endif %}>
+    <h2>{% if chosen %}★ {% endif %}{{ t('plan_' ~ key ~ ('_usd' if currency == 'USD' else '')) }}</h2>
     <div class="stat">{{ money(amount, currency) }}<span class="small muted">{{ t('b_month') }}</span></div>
     <p class="muted small">{{ t('plan_' ~ key ~ '_d' ~ ('_usd' if currency == 'USD' else '')) }}</p>
     <p class="small"><b>{{ limit_line(key, currency) }}</b></p>
     {% if stripe_ready and tenant.plan != key %}
-    <form method="post" action="/app/billing/checkout"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="plan" value="{{ key }}"><button class="btn">{{ t('b_subscribe') }}</button></form>
+    <form method="post" action="/app/billing/checkout"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="plan" value="{{ key }}"><button class="btn{{ '' if chosen or not wanted_plan else ' ghost' }}">{{ t('b_subscribe') }}</button></form>
     {% endif %}
   </div>
   {% endfor %}
