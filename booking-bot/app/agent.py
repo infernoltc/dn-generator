@@ -144,6 +144,13 @@ class BookingAgent:
             for block in response.content:
                 if block.type != "tool_use":
                     continue
+                if block.name == "end_conversation" and not texts and session.channel != "voice":
+                    # Молча закрывать нельзя: клиент должен получить ответ (подтверждение записи, прощание).
+                    results.append({"type": "tool_result", "tool_use_id": block.id, "is_error": True, "content": (
+                        "Not closed: the client has not received any reply in this turn. Write your reply to the "
+                        "client now, in their language (confirm what was done, then say goodbye), and call "
+                        "end_conversation in that same reply.")})
+                    continue
                 result, is_error, event = self._run_tool(session, block.name, block.input)
                 if event:
                     events.append(event)
@@ -194,7 +201,8 @@ class BookingAgent:
             if name == "find_free_slots":
                 slots = self.store.find_free_slots(
                     service_id=args["service_id"], date_from=args.get("date_from"), date_to=args.get("date_to"),
-                    part_of_day=args.get("part_of_day") or "any", staff_id=args.get("staff_id"))
+                    part_of_day=args.get("part_of_day") or "any", staff_id=args.get("staff_id"),
+                    preferred_time=args.get("preferred_time"))
                 if not slots:
                     return {"slots": [], "hint": "No free slots in that range. Try other dates or part of day."}, False, None
                 return {"slots": [s.as_dict() for s in slots]}, False, None

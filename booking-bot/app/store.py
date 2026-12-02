@@ -111,7 +111,10 @@ class Store:
         part_of_day: str = "any",
         staff_id: str | None = None,
         limit: int = 8,
+        preferred_time: str | None = None,
     ) -> list[Slot]:
+        """Свободные окна: до 3 в день. Если клиент назвал время (preferred_time «HH:MM») — ближайшие к нему,
+        иначе — разнесённые по дню (начало, середина, конец), чтобы клиенту было из чего выбрать."""
         service = self.clinic.services.get(service_id)
         if not service:
             raise BookingError(f"Servicio desconocido: {service_id}. Servicios: {', '.join(self.clinic.services)}")
@@ -129,6 +132,13 @@ class Store:
         d_from = max(d_from, now.date())
         d_to = min(d_to, horizon)
 
+        pref = None
+        if preferred_time:
+            try:
+                hh, mm = str(preferred_time).strip().split(":")[:2]
+                pref = int(hh) * 60 + int(mm)
+            except ValueError as e:
+                raise BookingError(f"preferred_time no válido: {preferred_time!r}. Usa HH:MM, p.ej. 18:00") from e
         step = timedelta(minutes=self.clinic.slot_step_minutes)
         duration = timedelta(minutes=service.duration_min)
         result: list[Slot] = []
@@ -150,17 +160,7 @@ class Store:
                                     day_slots.append(Slot(t, end, member.id, member.name))
                                 t += step
                     # не больше 3 вариантов в день, чтобы предложить разные дни
-                    day_slots.sort(key=lambda s: s.start)
-                    seen: set[datetime] = set()
-                    picked = 0
-                    for s in day_slots:
-                        if s.start in seen:
-                            continue
-                        seen.add(s.start)
-                        result.append(s)
-                        picked += 1
-                        if picked >= 3 or len(result) >= limit:
-                            break
+                    result += _pick_day(day_slots, pref, min(3, limit - len(result)))
                 day += timedelta(days=1)
         return result
 
@@ -359,6 +359,24 @@ class Store:
 def _utc(dt: datetime) -> str:
     """В базе время хранится в UTC: строки сравниваются корректно и при смене летнего/зимнего времени."""
     return dt.astimezone(UTC).isoformat()
+
+
+def _pick_day(day_slots: list, pref: int | None, n: int) -> list:
+    """До n окон одного дня с разным временем начала: ближайшие к pref (минуты от полуночи) или разнесённые по дню."""
+    unique: dict[datetime, object] = {}
+    for s in sorted(day_slots, key=lambda s: s.start):
+        unique.setdefault(s.start, s)
+    slots = list(unique.values())
+    if n <= 0 or not slots:
+        return []
+    if pref is not None:
+        chosen = sorted(slots, key=lambda s: (abs(s.start.hour * 60 + s.start.minute - pref), s.start))[:n]
+    elif len(slots) <= n:
+        chosen = slots
+    else:
+        idx = sorted({round(i * (len(slots) - 1) / (n - 1)) for i in range(n)}) if n > 1 else [0]
+        chosen = [slots[i] for i in idx]
+    return sorted(chosen, key=lambda s: s.start)
 
 
 def _matches_part(t: datetime, part: str) -> bool:

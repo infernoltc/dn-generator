@@ -101,3 +101,22 @@ def test_callbacks(store):
     assert store.list_callbacks()[0]["id"] == cb["id"]
     store.close_callback(cb["id"])
     assert store.list_callbacks() == []
+
+
+def test_preferred_time_returns_closest_slots(store):
+    slots = store.find_free_slots("limpieza", "2026-12-01", "2026-12-01", preferred_time="18:00")
+    assert len(slots) == 3
+    assert all(abs(s.start.hour * 60 + s.start.minute - 18 * 60) <= 60 for s in slots)
+    assert slots == sorted(slots, key=lambda s: s.start)
+
+
+def test_slots_spread_over_the_day(store):
+    slots = store.find_free_slots("limpieza", "2026-12-01", "2026-12-01")
+    assert len(slots) == 3
+    hours = [s.start.hour for s in slots]
+    assert hours[-1] - hours[0] >= 4, f"окна должны быть разнесены по дню, а не подряд: {hours}"
+
+
+def test_preferred_time_invalid(store):
+    with pytest.raises(BookingError):
+        store.find_free_slots("limpieza", "2026-12-01", "2026-12-01", preferred_time="evening")

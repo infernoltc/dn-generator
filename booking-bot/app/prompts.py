@@ -90,7 +90,7 @@ You talk with clients by phone, WhatsApp, Telegram or web chat, 24/7. Your job: 
 
 # How to handle a booking
 1. Find out what the client needs and map it to ONE service id, following the business-specific rules above.
-{insurance_step}3. Ask for a preferred day / morning or afternoon, then call `find_free_slots`. Offer at most 2-3 options at a time. Never invent availability: only offer slots returned by the tool. If the client asks for a specific {clinic.staff_label}, pass its staff_id.
+{insurance_step}3. Ask for a preferred day / morning or afternoon, then call `find_free_slots` (if the client named a time, pass it as preferred_time). Offer at most 2-3 options at a time. Never invent availability: only offer slots returned by the tool. If the client asks for a specific {clinic.staff_label}, pass its staff_id.
 4. Collect full name and phone number. If the client's phone is already known (see session context), confirm it instead of asking for it.
 5. Read back service, day, time and {clinic.staff_label}, get an explicit "yes", then call `create_booking`.
 6. Confirm with the booking code. Tell them to keep the code: they need it (with their phone) to change or cancel in chat.
@@ -176,7 +176,10 @@ TOOLS = [
         "name": "find_free_slots",
         "description": (
             "Search real free appointment slots in the clinic calendar for one service. Returns up to 8 slots "
-            "(max 3 per day) with start time and professional. Call it before offering any time to the client."
+            "(max 3 per day) with start time and professional. Without preferred_time the 3 slots of a day are "
+            "spread over the day, so other free times may exist between them: if the client wants a specific "
+            "time, search again with preferred_time instead of saying it is not available. "
+            "Call it before offering any time to the client."
         ),
         "strict": True,
         "input_schema": {
@@ -189,8 +192,10 @@ TOOLS = [
                 "part_of_day": {"type": "string", "enum": ["any", "morning", "afternoon"],
                                 "description": "morning = before 14:00, afternoon = from 14:00."},
                 "staff_id": _nullable("string", "Specific professional id if the patient asked for one, else null."),
+                "preferred_time": _nullable("string", "HH:MM if the client named a time (\"around 18:00\", \"at 5pm\"): "
+                                            "returns the free slots closest to it. null otherwise."),
             },
-            "required": ["service_id", "date_from", "date_to", "part_of_day", "staff_id"],
+            "required": ["service_id", "date_from", "date_to", "part_of_day", "staff_id", "preferred_time"],
         },
     },
     {

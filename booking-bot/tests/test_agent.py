@@ -126,12 +126,15 @@ def test_no_text_after_end_conversation(clinic, store):
 
 
 def test_goodbye_after_silent_end_conversation(clinic, store):
-    """Если модель закрыла разговор без текста, даём ей написать прощание, а не заглушку."""
+    """Молча закрыть разговор нельзя: модель получает ошибку и сначала пишет клиенту ответ."""
     client = FakeClient([
         [tool("t1", "end_conversation", {"reason": "completed"})],
-        [text("¡Hasta pronto!")],
+        [text("Su cita está confirmada. ¡Hasta pronto!"), tool("t2", "end_conversation", {"reason": "completed"})],
     ])
     agent = BookingAgent(clinic, store, Settings(), client=client)
     session = SessionManager().get("web:y", "web")
     r = agent.reply(session, "Nada más, gracias")
-    assert r.ended and r.text == "¡Hasta pronto!"
+    assert r.ended and r.text == "Su cita está confirmada. ¡Hasta pronto!"
+    rejected = client.calls[1]["messages"][-1]["content"][0]
+    assert rejected["is_error"] and "Not closed" in rejected["content"]
+    assert len(client.calls) == 2
